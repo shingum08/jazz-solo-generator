@@ -1485,7 +1485,7 @@ function buildSeg(el,items,onPick){
 }
 buildSeg($('#segInst'),[{label:'목관',init:true},{label:'금관'}],i=>{cur.selInst=i===0?'wind':'brass';regen()});
 buildSeg($('#segTone'),[{label:'플뤼겔혼',init:true},{label:'클라리넷'},{label:'신스'}],i=>{cur.tone=['flugel','clarinet','default'][i]});
-buildSeg($('#segNot'),[{label:'콘서트(C)',init:true},{label:'B♭ 악기용'}],i=>{cur.selTrans=i===1?2:0;if(cur.soloBase)applyView()});
+buildSeg($('#segNot'),[{label:'콘서트(C)',init:true},{label:'B♭ 트럼펫·테넌'},{label:'E♭ 알토'}],i=>{cur.selTrans=[0,2,9][i];if(cur.soloBase)applyView()});
 buildSeg($('#segLick'),[{label:'사용',init:true},{label:'끔'}],i=>{cur.useLicks=i===0;regen()});
 buildSeg($('#segGroup'),[{label:'켬',init:true},{label:'끔'}],i=>{cur.useGroups=i===0;regen()});
 $('#bpm').addEventListener('input',e=>{$('#bpmVal').textContent=e.target.value+' BPM'});
@@ -1561,7 +1561,7 @@ function renderSheet(){
   const s=SONGDB[cur.selProg];
   $('#paperTitle').textContent=s.name;
   const kOrig=keyLabel(origKey(),0),kNow=keyLabel(songKeyPc(),cur.trUser);
-  $('#paperMeta').textContent=(cur.trUser?kNow+' (원곡 '+kOrig+')':kNow)+(cur.selTrans?' · B♭ 악기 기보':'')+' · '+s.bpm+' BPM 기본 · '+STYLE_DATA.profiles[cur.style].label+' · 난이도 '+cur.selDiff+' · '+INSTRUMENTS.find(x=>x.id===cur.selInst).name;
+  $('#paperMeta').textContent=(cur.trUser?kNow+' (원곡 '+kOrig+')':kNow)+(cur.selTrans?' · '+(cur.selTrans===9?'E♭ 악기 기보':'B♭ 악기 기보'):'')+' · '+s.bpm+' BPM 기본 · '+STYLE_DATA.profiles[cur.style].label+' · 난이도 '+cur.selDiff+' · '+INSTRUMENTS.find(x=>x.id===cur.selInst).name;
   $('#chartWrap').style.display=cur.view==='solo'?'none':'block';
   $('#soloWrap').style.display=cur.view==='chart'?'none':'block';
   if(cur.view!=='solo'&&typeof ABCJS!=='undefined'){

@@ -374,7 +374,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   for(let i=0;i<events.length-1;i++)if(events[i].t+events[i].d>events[i+1].t)events[i].d=Math.max(1,events[i+1].t-events[i].t);
   for(const e of events)if(e.t+e.d>TOT)e.d=TOT-e.t;
   /* v0.20: 2마디 이상 완전 쉼 구간 금지 — 프레이즈 끝 쉼+시작 쉼이 붙어 긴 공백이 생기면
-     한가운데(다음 마디 첫박)에 강박 을 하나 삽입한다. 곡 맨 끝 쉼은 그대로 둔다 */
+     한가운데(다음 마디 첫박)에 강박 음을 하나 삽입한다. 곡 맨 끝 쉼은 그대로 둔다 */
   {
     let lastEnd=0;const ins=[];
     for(const e of events){
@@ -646,7 +646,9 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       const seg=segs[segAt(e.t)],s2=segs[segAt(Math.min(TOT-1,e.t+e.d-1))];
       if(s2!==seg&&e.d>=6&&!isMain(s2,e.midi)){
         const cand=[];
-        for(let x=Math.max(LO,e.midi-4);x<=Math.min(HI,e.midi+4);x++)if(isMain(s2,x)&&isMain(seg,x))cand.push(x);
+        let nx=null;for(let j=i+1;j<events.length;j++)if(events[j].midi!==null){nx=events[j].midi;break}
+        for(let x=Math.max(LO,e.midi-4);x<=Math.min(HI,e.midi+4);x++)
+          if(isMain(s2,x)&&isMain(seg,x)&&(pv===null||Math.abs(x-pv)<=MAXLEAP)&&(nx===null||Math.abs(x-nx)<=MAXLEAP))cand.push(x);
         if(cand.length)e.midi=nearest(cand,e.midi); /* 양쪽 코드 모두 메인 음인 곳으로만 — 아니면 그대로 둔다 */
       }
       if(e.midi!==null)pv=e.midi;
@@ -743,8 +745,8 @@ function abcDur(ticks,trip){
   const v=ticks/3;
   return Number.isInteger(v)?String(v):ticks+'/3';
 }
-function toAbc(solo,tempo,transpose){
-  transpose=transpose||0;
+function toAbc(solo,tempo,transpose,octShift){
+  transpose=transpose||0;octShift=octShift||0;
   const rows=[];
   for(let b=0;b<solo.bars.length;b+=4){
     const chunk=solo.bars.slice(b,b+4).map(bar=>{
@@ -758,7 +760,7 @@ function toAbc(solo,tempo,transpose){
         if(n.trip&&tripPos%3===0)s+='(3';
         if(n.midi===null)s+='z'+abcDur(n.d,!!n.trip);
         else{
-          const p=spellParts(n.midi+transpose,ch.root+transpose,scale);
+          const p=spellParts(n.midi+transpose+octShift,ch.root+transpose,scale);
           const want=p.acc;
           const cur1=exact[p.name]!==undefined?exact[p.name]:'',cur2=letter[p.letter]!==undefined?letter[p.letter]:'';
           let accOut='';

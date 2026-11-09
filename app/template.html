@@ -1355,8 +1355,8 @@ function abcDur(ticks,trip){
   const v=ticks/3;
   return Number.isInteger(v)?String(v):ticks+'/3';
 }
-function toAbc(solo,tempo,transpose){
-  transpose=transpose||0;
+function toAbc(solo,tempo,transpose,octShift){
+  transpose=transpose||0;octShift=octShift||0;
   const rows=[];
   for(let b=0;b<solo.bars.length;b+=4){
     const chunk=solo.bars.slice(b,b+4).map(bar=>{
@@ -1370,7 +1370,7 @@ function toAbc(solo,tempo,transpose){
         if(n.trip&&tripPos%3===0)s+='(3';
         if(n.midi===null)s+='z'+abcDur(n.d,!!n.trip);
         else{
-          const p=spellParts(n.midi+transpose,ch.root+transpose,scale);
+          const p=spellParts(n.midi+transpose+octShift,ch.root+transpose,scale);
           const want=p.acc;
           const cur1=exact[p.name]!==undefined?exact[p.name]:'',cur2=letter[p.letter]!==undefined?letter[p.letter]:'';
           let accOut='';
@@ -1485,7 +1485,7 @@ function buildSeg(el,items,onPick){
 }
 buildSeg($('#segInst'),[{label:'목관',init:true},{label:'금관'}],i=>{cur.selInst=i===0?'wind':'brass';regen()});
 buildSeg($('#segTone'),[{label:'플뤼겔혼',init:true},{label:'클라리넷'},{label:'신스'}],i=>{cur.tone=['flugel','clarinet','default'][i]});
-buildSeg($('#segNot'),[{label:'콘서트(C)',init:true},{label:'B♭ 트럼펫·테넌'},{label:'E♭ 알토'}],i=>{cur.selTrans=[0,2,9][i];if(cur.soloBase)applyView()});
+buildSeg($('#segNot'),[{label:'콘서트(C)',init:true},{label:'B♭ 트럼펫·테너'},{label:'E♭ 알토'}],i=>{cur.selTrans=[0,2,9][i];if(cur.soloBase)applyView()});
 buildSeg($('#segLick'),[{label:'사용',init:true},{label:'끔'}],i=>{cur.useLicks=i===0;regen()});
 buildSeg($('#segGroup'),[{label:'켬',init:true},{label:'끔'}],i=>{cur.useGroups=i===0;regen()});
 $('#bpm').addEventListener('input',e=>{$('#bpmVal').textContent=e.target.value+' BPM'});
@@ -1518,8 +1518,11 @@ function applyView(){
   cur.solo=transposeSolo(edited,tr,cur.selInst,cur.shift);
   cur.solos=[cur.solo].concat((cur.soloBases||[]).slice(1).map(b=>transposeSolo(JSON.parse(JSON.stringify(b)),tr,cur.selInst,cur.shift)));
   setSpelling(prog,mod12(songKeyPc()+wt),tr+wt);
-  cur.abc=toAbc(cur.solo,+$('#bpm').value,wt);
-  cur.abcs=cur.solos.map(so=>toAbc(so,+$('#bpm').value,wt));
+  /* 기보 옥타브: 이조 후 기보 음이 오선 위로 과하게 뜨면(E♭ +9 등) 한 옥타브 내려 표기 — 소리(재생)는 그대로 */
+  let wmx=-1e9;cur.solos.forEach(so=>so.bars.forEach(b=>b.notes.forEach(n=>{if(n.midi!==null)wmx=Math.max(wmx,n.midi+wt)})));
+  cur.wOct=wt&&wmx>86?-12:0;
+  cur.abc=toAbc(cur.solo,+$('#bpm').value,wt,cur.wOct);
+  cur.abcs=cur.solos.map(so=>toAbc(so,+$('#bpm').value,wt,cur.wOct));
   cur.chartAbc=headAbc(prog,tr+wt);
   setSpelling(prog,songKeyPc(),tr);
   renderSheet();
@@ -1692,7 +1695,7 @@ function showPop(){
     if(pf!==null&&Math.abs(n.midi-pf)>7)warn='⚠ 앞 음과 5도를 넘는 도약';
     else if(nf!==null&&Math.abs(nf-n.midi)>7)warn='⚠ 뒤 음과 5도를 넘는 도약';
   }
-  pop.innerHTML='<div class="popinfo">마디 '+(b+1)+' · '+chordSymbol(ch.root,ch.type)+' · '+(isRest?'쉼표':noteName(n.midi))+'</div>'
+  pop.innerHTML='<div class="popinfo">마디 '+(b+1)+' · '+chordSymbol(ch.root+(cur.selTrans||0),ch.type)+' · '+(isRest?'쉼표':noteName(n.midi+(cur.selTrans||0))+(cur.selTrans?' (실음 '+noteName(n.midi)+')':''))+'</div>'
     +(warn?'<div class="warn">'+warn+'</div>':'')
     +'<div class="popbtns">'
     +(isRest?'':'<button data-act="dn">반음↓</button><button data-act="up">반음↑</button><button data-act="ocd">옥타브↓</button><button data-act="ocu">옥타브↑</button><button data-act="rest">쉼표로</button><button data-act="reset">원래대로</button>')

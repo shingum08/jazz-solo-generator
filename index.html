@@ -566,6 +566,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 /* ── v0.20 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
+.bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
+.bpmstep{width:30px;height:30px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer;opacity:.8}.bpmstep:hover{opacity:1}
 .chnav{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
 .chnav button{font:inherit;font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid var(--paper-edge);background:transparent;color:var(--ink-soft);cursor:pointer}
 .chnav button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -642,7 +644,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
     <div class="tb"><label>조 변환 (반음)</label><div class="trbox"><button id="btnTrDn" class="trbtn">−</button><span id="trVal">—</span><button id="btnTrUp" class="trbtn">＋</button></div></div>
     <div class="tb"><label>악보 표시</label><select id="viewSel"><option value="solo" selected>솔로만</option><option value="chart">코드 차트만</option><option value="both">차트 + 솔로</option></select></div>
     <div class="tb"><label>재생</label><select id="playSel"><option value="1" selected>솔로 + 반주</option><option value="0">반주만</option></select></div>
-    <div class="tb tbbpm"><label>재생 BPM <span class="bpmval" id="bpmVal">145 BPM</span></label><input type="range" id="bpm" min="60" max="320" value="145" step="1"></div>
+    <div class="tb"><label>악보 악기</label><select id="notSel"><option value="0" selected>콘서트 (C)</option><option value="2">B♭ 테너 색소폰 · 트럼펫</option><option value="9">E♭ 알토 색소폰</option></select></div>
+    <div class="tb tbbpm"><label>속도 (BPM) <span class="bpmval" id="bpmVal">145 BPM</span></label><div class="bpmrow"><button type="button" class="bpmstep" data-d="-5" aria-label="5 느리게">−</button><input type="range" id="bpm" min="60" max="320" value="145" step="1"><button type="button" class="bpmstep" data-d="5" aria-label="5 빠르게">＋</button></div></div>
     <div class="tb"><label>코러스</label><select id="chorusSel"><option value="1">1코러스</option><option value="2" selected>2코러스</option><option value="3">3코러스</option><option value="4">4코러스</option></select></div>
     <div class="tb"><label>난이도</label><select id="diffSel"><option value="1">1 · 입문</option><option value="2" selected>2 · 중급</option><option value="3">3 · 심화</option></select></div>
     <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 저장</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
@@ -676,11 +679,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
   </div>
   <p class="hint" id="styleDesc" style="margin:14px 0 10px"></p>
   <details class="adv">
-    <summary>세부 설정 — 악기 · 음색 · 기보 · 반주 음량 · 어휘 · 음 편집 방법</summary>
+    <summary>세부 설정 — 악기 · 음색 · 반주 음량 · 어휘 · 음 편집 방법</summary>
     <div class="advgrid">
       <div class="field"><label>악기 분류</label><div class="seg" id="segInst"></div></div>
       <div class="field"><label>멜로디 음색</label><div class="seg" id="segTone"></div></div>
-      <div class="field"><label>기보</label><div class="seg" id="segNot"></div></div>
       <div class="field"><label>어휘 셀(릭)</label><div class="seg" id="segLick"></div></div>
       <div class="field"><label>음역군 규칙</label><div class="seg" id="segGroup"></div></div>
       
@@ -2397,7 +2399,8 @@ function buildSeg(el,items,onPick){
 }
 buildSeg($('#segInst'),[{label:'목관',init:true},{label:'금관'}],i=>{cur.selInst=i===0?'wind':'brass';regen()});
 buildSeg($('#segTone'),[{label:'플뤼겔혼',init:true},{label:'클라리넷'},{label:'신스'}],i=>{cur.tone=['flugel','clarinet','default'][i]});
-buildSeg($('#segNot'),[{label:'콘서트(C)',init:true},{label:'B♭ 트럼펫·테너'},{label:'E♭ 알토'}],i=>{cur.selTrans=[0,2,9][i];if(cur.soloBase)applyView()});
+$('#notSel').addEventListener('change',e=>{cur.selTrans=+e.target.value;if(cur.soloBase)applyView()});
+document.querySelectorAll('.bpmstep').forEach(b=>b.addEventListener('click',()=>{const r=$('#bpm');r.value=Math.max(60,Math.min(320,+r.value+(+b.dataset.d)));r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'))}));
 buildSeg($('#segLick'),[{label:'사용',init:true},{label:'끔'}],i=>{cur.useLicks=i===0;regen()});
 buildSeg($('#segGroup'),[{label:'켬',init:true},{label:'끔'}],i=>{cur.useGroups=i===0;regen()});
 $('#bpm').addEventListener('input',e=>{$('#bpmVal').textContent=e.target.value+' BPM'});

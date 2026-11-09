@@ -212,12 +212,13 @@ function playAllInner(acIn,banksIn,feelIn){
   const post=ac.createGain();post.gain.value=Object.keys(banks).length?1.35:0.62;   /* 신스는 원래 레벨이 커서 낮춘다 */
   master.connect(comp);comp.connect(post);post.connect(ac.destination);
   const rb=ac.createGain();
-  rb.gain.value=Math.max(0,(+$('#backvol').value||90)/100)*2.6*(Object.keys(banks).length?1.15:1);
+  const bvRaw=+$('#backvol').value;const bv=Number.isFinite(bvRaw)?bvRaw:90;   /* 0%도 0%로 — ||90 함정 제거 */
+  rb.gain.value=Math.max(0,bv/100)*2.6*(Object.keys(banks).length?1.15:1);
   master.gain.value*=feel==='ballad'?1.3:1;   /* 발라드는 성긴 편성이라 전체 레벨 보정 */
   rb.connect(master);
   const spb=60/bpm,t0=ac.currentTime+(useSamples?0.6:0.15),start=t0+4*spb;  /* 샘플은 카운트인 동안 로드 */
   const nb=sols[0].bars.length,barLen=bpb*spb,chLen=nb*barLen,nCh=sols.length;
-  cur.audio={ac,master,raf:null,timer:null,start,chLen,barLen,nCh,nb,endAt:start+nCh*chLen};
+  cur.audio={ac,master,rb,raf:null,timer:null,start,chLen,barLen,nCh,nb,endAt:start+nCh*chLen};
   const jobs=[];
   for(let i=0;i<4;i++){const tt=t0+i*spb;jobs.push({t:tt,f:()=>click(ac,master,tt,i===0?1400:1000,i===0?0.5:0.3)})}
   const rng=mulberry32((cur.seed||1)*13+5);
@@ -302,12 +303,12 @@ function drumsFor(feel,ac,out,bs,spb,bpb,sw,rng){
     [0,1,2,3].forEach(b=>ridePing(ac,out,at(b),0.035));return}
   if(feel==='bossa'){         /* 크로스스틱 보사 패턴 + 8분 하이햇 + 1·3 킥 */
     [0,2].forEach(b=>kick(ac,out,at(b),0.2));[1.5,3].forEach(b=>kick(ac,out,at(b),0.1));
-    [0,0.75,1.5,2.5,3.25].forEach(b=>click(ac,out,at(b),1700,0.05));
+    [0,0.75,1.5,2.5,3.25].forEach(b=>rim(ac,out,at(b),0.07));
     for(let k=0;k<8;k++)hat(ac,out,at(k/2),k%2?0.03:0.05);return}
   if(feel==='latin'){         /* 송고/툼바오 느낌: 카우벨 + 8분 하이햇 + 킥 */
     [0,1.5,2,3.5].forEach(b=>kick(ac,out,at(b),0.2));
-    [0,1,2,2.5,3].forEach(b=>click(ac,out,at(b),800,0.06));
-    for(let k=0;k<8;k++)hat(ac,out,at(k/2),k%2?0.035:0.05);snare(ac,out,at(3),0.08);return}
+    [1.5,3].forEach(b=>rim(ac,out,at(b),0.08));
+    for(let k=0;k<8;k++)hat(ac,out,at(k/2),k%2?0.035:0.05);return}
   if(feel==='shuffle'){       /* 셔플: 셋잇단 라이드·하이햇 + 2·4 백비트 */
     [0,2].forEach(b=>kick(ac,out,at(b),0.24));[1,3].forEach(b=>snare(ac,out,at(b),0.13));
     for(let k=0;k<4;k++){ridePing(ac,out,at(k),0.06);ridePing(ac,out,at(k+0.66),0.04)}return}
@@ -357,6 +358,13 @@ function bass(ac,out,when,dur,midi,vel){
   g.gain.exponentialRampToValueAtTime(0.3*vel,Math.max(when+Math.min(0.14,dur*0.6),when+0.011));
   g.gain.exponentialRampToValueAtTime(0.001,Math.max(when+dur,when+Math.min(0.14,dur*0.6)+0.001));
   o.start(when);o.stop(when+dur+0.05);o2.start(when);o2.stop(when+dur+0.05);
+}
+function rim(ac,out,when,vol){   /* 림샷 — 짧은 노이즈, 메트로놈 클릭 소리가 아니다 */
+  if(!ac._rim)ac._rim=noiseBuf(ac,0.06);
+  const n=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();
+  n.buffer=ac._rim;f.type='bandpass';f.frequency.value=1800;f.Q.value=1.4;
+  g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(0.001,when+0.06);
+  n.connect(f);f.connect(g);g.connect(out);n.start(when);n.stop(when+0.08);
 }
 function kick(ac,out,when,vol){
   const o=ac.createOscillator(),g=ac.createGain();

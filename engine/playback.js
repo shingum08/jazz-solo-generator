@@ -12,6 +12,64 @@ function swingRatio(bpm,style){
   return Math.max(0.52,Math.min(0.68,r+off));
 }
 function midiFreq(m){return 440*Math.pow(2,(m-69)/12)}
+/* ── v0.21 샘플 가상악기 — midi-js-soundfonts(FluidR3_GM: CC BY 3.0 · MusyngKite: CC BY-SA 3.0, Benjamin Gleitzman)
+   필요한 음만 장3도 간격으로 받아 가장 가까운 샘플을 피치 이동해 쓴다. 디코딩된 버퍼는 페이지 안에서 재사용.
+   네트워크가 안 되면(오프라인·차단) 자동으로 내장 신스로 재생한다. */
+const SAMPLE_BASE='https://gleitz.github.io/midi-js-soundfonts/';
+const SAMPLE_SETS={
+  piano:{font:'FluidR3_GM',inst:'acoustic_grand_piano',lo:45,hi:81},
+  epiano:{font:'FluidR3_GM',inst:'electric_piano_1',lo:45,hi:81},
+  nylon:{font:'FluidR3_GM',inst:'acoustic_guitar_nylon',lo:45,hi:77},
+  bass:{font:'FluidR3_GM',inst:'acoustic_bass',lo:28,hi:60},
+  ebass:{font:'FluidR3_GM',inst:'electric_bass_finger',lo:28,hi:60},
+  tenor:{font:'MusyngKite',inst:'tenor_sax',lo:46,hi:82},
+  alto:{font:'MusyngKite',inst:'alto_sax',lo:52,hi:88},
+  trumpet:{font:'MusyngKite',inst:'trumpet',lo:52,hi:88},
+  flute:{font:'FluidR3_GM',inst:'flute',lo:58,hi:96},
+  vibes:{font:'FluidR3_GM',inst:'vibraphone',lo:52,hi:88}
+};
+const SAMPLE_NAMES=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const SAMPLE_CACHE={};   /* key → Promise<{midi:AudioBuffer-raw ArrayBuffer}> */
+const SAMPLE_BUF=new WeakMap();
+function sampleNotes(set){const o=[];for(let m=set.lo;m<=set.hi;m+=4)o.push(m);return o}
+function fetchSampleSet(name){
+  if(SAMPLE_CACHE[name])return SAMPLE_CACHE[name];
+  const set=SAMPLE_SETS[name];
+  SAMPLE_CACHE[name]=Promise.all(sampleNotes(set).map(m=>{
+    const url=SAMPLE_BASE+set.font+'/'+set.inst+'-mp3/'+SAMPLE_NAMES[m%12]+(Math.floor(m/12)-1)+'.mp3';
+    return fetch(url).then(r=>{if(!r.ok)throw new Error(r.status+' '+url);return r.arrayBuffer()}).then(b=>[m,b]);
+  })).then(arr=>{const o={};arr.forEach(([m,b])=>o[m]=b);return o}).catch(e=>{delete SAMPLE_CACHE[name];throw e});
+  return SAMPLE_CACHE[name];
+}
+function prefetchSamples(feel,tone){
+  try{const sd=FEEL_SOUND[feel]||FEEL_SOUND.swing;[sd.comp,sd.bass,LEAD_SOUND[tone]].filter(Boolean).forEach(n=>fetchSampleSet(n).catch(()=>{}))}catch(e){}
+}
+async function decodeSet(ac,name){
+  const raw=await fetchSampleSet(name);
+  let per=SAMPLE_BUF.get(ac);if(!per){per={};SAMPLE_BUF.set(ac,per)}
+  if(per[name])return per[name];
+  const out={};
+  await Promise.all(Object.keys(raw).map(async m=>{out[m]=await ac.decodeAudioData(raw[m].slice(0))}));
+  per[name]=out;return out;
+}
+/* 샘플 한 음 재생 — 가장 가까운 샘플을 playbackRate로 맞춘다 */
+function playSample(ac,out,bank,when,dur,midi,vol,rel){
+  let best=null;for(const k in bank){const d=Math.abs(+k-midi);if(best===null||d<Math.abs(best-midi))best=+k}
+  if(best===null)return false;
+  const src=ac.createBufferSource(),g=ac.createGain();
+  src.buffer=bank[best];src.playbackRate.value=Math.pow(2,(midi-best)/12);
+  const r=rel||0.12;
+  g.gain.setValueAtTime(vol,when);
+  g.gain.setValueAtTime(vol,when+Math.max(0.01,dur));
+  g.gain.exponentialRampToValueAtTime(0.0008,when+Math.max(0.01,dur)+r);
+  src.connect(g);g.connect(out);src.start(when);src.stop(when+dur+r+0.05);
+  return true;
+}
+/* 반주 스타일별 음원 구성 */
+const FEEL_SOUND={swing:{comp:'piano',bass:'bass'},ballad:{comp:'piano',bass:'bass'},bossa:{comp:'nylon',bass:'bass'},
+  latin:{comp:'piano',bass:'bass'},shuffle:{comp:'piano',bass:'bass'},funk:{comp:'epiano',bass:'ebass'}};
+const LEAD_SOUND={tenor:'tenor',alto:'alto',trumpet:'trumpet',flute:'flute',vibes:'vibes'};
+function feelSwing(feel,bpm,style){return (feel==='bossa'||feel==='latin'||feel==='funk')?0.5:(feel==='ballad'?Math.min(0.6,swingRatio(bpm,style)):(feel==='shuffle'?0.66:swingRatio(bpm,style)))}
 function tickToBeat(t,sw){const beat=Math.floor(t/6),r=t%6;const fr={0:0,2:1/3,3:sw,4:2/3,1:1/6,5:5/6}[r];return beat+fr}
 function buildAudioEvents(solo,bpm,sw){
   const spb=60/bpm,evs=[];
@@ -69,6 +127,29 @@ function bassLine(solo,seed){
   const bars=[];for(let b=0;b<solo.bars.length;b++)bars.push(out.slice(b*BPB,b*BPB+BPB));
   return bars;
 }
+/* v0.21 스타일별 베이스 — [박 위치, 음(근음 기준 반음), 길이(박)] 패턴. 근음은 워킹 베이스와 같은 음역 */
+function bassPattern(feel,bar,bpb,walk){
+  const R=c=>{let m=c.root+36;while(m<36)m+=12;while(m>47)m-=12;return m};
+  const c0=bar.chords[0],c1=bar.chords[bar.chords.length>1?1:0];
+  const fifth=c=>R(c)+((CHORD_TYPES[c.type].iv.includes(6)&&!CHORD_TYPES[c.type].iv.includes(7))?6:7);
+  const half=Math.ceil(bpb/2);
+  if(feel==='swing'||bpb!==4&&feel!=='bossa')return walk.map((m,k)=>[k,m,0.92]);
+  if(feel==='ballad')return bpb===4?[[0,R(c0),1.9],[2,c1===c0?fifth(c0):R(c1),1.9]]:[[0,R(c0),bpb-0.2]];
+  if(feel==='bossa')return bpb===4?[[0,R(c0),1.4],[1.5,fifth(c0),0.45],[2,R(c1),1.4],[3.5,fifth(c1),0.45]]:[[0,R(c0),1.4],[1.5,fifth(c0),0.45],[2,R(c1),0.9]];
+  if(feel==='latin')return [[0,R(c0),1.4],[1.5,fifth(c0),0.4],[2,c1===c0?R(c0)+12:R(c1),0.9],[3,fifth(c1),0.9]];
+  if(feel==='shuffle')return walk.map((m,k)=>[k,m,0.62]).concat(walk.map((m,k)=>[k+0.66,m,0.3]));
+  if(feel==='funk')return [[0,R(c0),0.4],[0.75,R(c0)+12,0.2],[1.5,R(c0),0.3],[2,c1===c0?fifth(c0):R(c1),0.4],[2.75,R(c1),0.2],[3.5,fifth(c1),0.4]];
+  return walk.map((m,k)=>[k,m,0.92]);
+}
+/* v0.21 스타일별 컴핑 리듬 — 박 위치 배열(스윙은 기존 확률 패턴 사용) */
+function compPattern(feel,bpb,rng,sw){
+  if(feel==='ballad')return bpb===4?(rng()<0.5?[[0,1.9],[2,1.9]]:[[0,3.8]]):[[0,bpb-0.2]];
+  if(feel==='bossa')return bpb===4?(rng()<0.5?[[0,0.4],[1.5,0.4],[3,0.4]]:[[0.5,0.4],[1.5,0.4],[2.5,0.4],[3.5,0.4]]):[[0,0.4],[1.5,0.4]];
+  if(feel==='latin')return [[0,0.4],[0.5,0.3],[1.5,0.4],[2.5,0.4],[3,0.3],[3.5,0.3]];
+  if(feel==='shuffle')return [[0,0.3],[1,0.3],[2,0.3],[3,0.3]].map(([b,l])=>[b+0.66,l]);
+  if(feel==='funk')return [[0,0.2],[0.75,0.2],[1.5,0.2],[2.5,0.2],[3.25,0.2]];
+  return null;
+}
 /* 루트리스 보이싱 — 3·7 + 9·13(또는 5) / A형(3-5-7-9) · B형(7-9-3-5) 중 가까운 쪽 */
 function voicingFor(ch,prevV){
   const t=ch.type,r=ch.root,cls=TYPE_CLS[t];
@@ -88,23 +169,53 @@ function voicingFor(ch,prevV){
   }
   return best?best.v:[r+52,r+56,r+59,r+62];
 }
-function playAllInner(){
+/* v0.21 재생 진입: 샘플 음원이면 먼저 받아서 디코딩(최대 8초) 후 시작 — 첫 마디부터 같은 음색 */
+async function playAllInnerAsync(){
+  const feel=(typeof currentFeel==='function')?currentFeel():'swing';
+  const snd=FEEL_SOUND[feel]||FEEL_SOUND.swing;
+  const useSamples=cur.sound==='sample'&&typeof fetch==='function';
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.resume)ac.resume();
+  const banks={};
+  if(useSamples){
+    const want=[snd.comp,snd.bass];const lead=LEAD_SOUND[cur.tone];if(lead)want.push(lead);
+    const tok=cur._playTok=(cur._playTok||0)+1;
+    if(typeof onSampleStatus==='function')onSampleStatus('loading');
+    const timeout=new Promise(r=>setTimeout(()=>r('timeout'),8000));
+    const res=await Promise.race([Promise.allSettled(want.map(n=>decodeSet(ac,n).then(b=>{banks[n]=b}))),timeout]);
+    if(cur._playTok!==tok){try{ac.close()}catch(e){}return}   /* 로드 중 정지·재시작 */
+    const missing=want.filter(n=>!banks[n]);
+    if(typeof onSampleStatus==='function')onSampleStatus(missing.length?'fail':'ok',missing);
+    if(missing.length)console.warn('샘플 로드 실패 — 신스로 재생:',missing.join(','),res==='timeout'?'(시간 초과)':'');
+  }
+  playAllInner(ac,banks,feel);
+}
+function playAllInner(acIn,banksIn,feelIn){
   /* v0.18 — 룩어헤드 스케줄러: 모든 음을 한 번에 만들지 않고 1초 앞까지만 예약(브라우저 부하·무음 방지)
      코러스마다 서로 다른 솔로(cur.solos[c])를 이어서 재생 */
   stopAll();
   const sols=(cur.solos&&cur.solos.length)?cur.solos:[cur.solo];
   const bpm=+$('#bpm').value;
   const bpb=sols[0].bpb||4;
-  const sw=swingRatio(bpm,cur.style);
-  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const feel=feelIn||((typeof currentFeel==='function')?currentFeel():'swing');
+  const sw=feelSwing(feel,bpm,cur.style);
+  const ac=acIn||new (window.AudioContext||window.webkitAudioContext)();
+  const snd=FEEL_SOUND[feel]||FEEL_SOUND.swing;
+  const banks=banksIn||{};   /* 디코딩 끝난 악기만 — 없으면 신스로 재생 */
+  const useSamples=false;
+  cur.audioFeel=feel;cur.audioBanks=Object.keys(banks);
   if(ac.resume)ac.resume();  /* 자동재생 정책: suspended 해제 */
-  const master=ac.createGain();master.gain.value=0.75;
+  /* v0.21 출력 단: 헤드룸(0.5) → 컴프레서(빠른 어택·높은 비율, 리미터 역할) → 출력. 포화 왜곡 없이 0dBFS 아래 유지 */
+  const master=ac.createGain();master.gain.value=0.5;
   const comp=ac.createDynamicsCompressor();
-  master.connect(comp);comp.connect(ac.destination);
+  try{comp.threshold.value=-10;comp.knee.value=4;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.15}catch(e){}
+  const post=ac.createGain();post.gain.value=Object.keys(banks).length?1.35:0.62;   /* 신스는 원래 레벨이 커서 낮춘다 */
+  master.connect(comp);comp.connect(post);post.connect(ac.destination);
   const rb=ac.createGain();
-  rb.gain.value=Math.max(0,(+$('#backvol').value||90)/100)*2.6;
+  rb.gain.value=Math.max(0,(+$('#backvol').value||90)/100)*2.6*(Object.keys(banks).length?1.15:1);
+  master.gain.value*=feel==='ballad'?1.3:1;   /* 발라드는 성긴 편성이라 전체 레벨 보정 */
   rb.connect(master);
-  const spb=60/bpm,t0=ac.currentTime+0.15,start=t0+4*spb;
+  const spb=60/bpm,t0=ac.currentTime+(useSamples?0.6:0.15),start=t0+4*spb;  /* 샘플은 카운트인 동안 로드 */
   const nb=sols[0].bars.length,barLen=bpb*spb,chLen=nb*barLen,nCh=sols.length;
   cur.audio={ac,master,raf:null,timer:null,start,chLen,barLen,nCh,nb,endAt:start+nCh*chLen};
   const jobs=[];
@@ -118,16 +229,28 @@ function playAllInner(){
     so.bars.forEach((bar,bi)=>{
       const barStart=start+cr*chLen+bi*barLen;
       jobs.push({t:barStart-0.05,f:()=>{
+        const compB=banks[snd.comp],bassB=banks[snd.bass];
+        const PH=(when,len,v,vol)=>{if(compB){v.forEach((m,k)=>playSample(ac,rb,compB,when+k*0.008,len,m,vol*1.25,feel==='ballad'?0.5:0.15))}else pianoHit(ac,rb,when,len,v,vol)};
+        const BS=(when,len,m,vel)=>{if(bassB)playSample(ac,rb,bassB,when,len,m,0.75*vel,0.08);else bass(ac,rb,when,len,m,vel)};
+        if(feel!=='swing'){
+          const cp=compPattern(feel,bpb,rng,sw);
+          if(cp)cp.forEach(([bt,l])=>{const ch=bar.chords[(bt>=bpb/2&&bar.chords.length>1)?1:0];const v=voicingFor(ch,prevV);prevV=v;
+            const bAbs=Math.floor(bt),fr=bt-bAbs;const off=fr===0?0:(Math.abs(fr-0.5)<0.01?sw:fr);
+            PH(barStart+(bAbs+off)*spb,l*spb,v,feel==='ballad'?0.1:0.11)});
+          bassPattern(feel,bar,bpb,bl[bi]).forEach(([bt,m,l],k)=>{const bAbs=Math.floor(bt),fr=bt-bAbs;const off=fr===0?0:(Math.abs(fr-0.5)<0.01?sw:fr);BS(barStart+(bAbs+off)*spb,l*spb,m,k===0?1:0.85)});
+          drumsFor(feel,ac,rb,barStart,spb,bpb,sw,rng);
+          return;
+        }
         const pat=COMP[Math.floor(rng()*COMP.length)];
         pat.forEach(bt=>{
           const beatAbs=bt%bpb;
           const ch=bar.chords[(beatAbs>=bpb/2&&bar.chords.length>1)?1:0];
           const v=voicingFor(ch,prevV);prevV=v;
           const len=(bt%1===0?0.9:0.55)*spb;
-          pianoHit(ac,rb,barStart+tickToBeat(Math.round(beatAbs*6),sw)*spb,len,v,0.12);
+          PH(barStart+tickToBeat(Math.round(beatAbs*6),sw)*spb,len,v,0.12);
         });
-        if(bar.chords.length>1&&!pat.some(bt=>bt>=bpb/2)){const v=voicingFor(bar.chords[1],prevV);prevV=v;pianoHit(ac,rb,barStart+tickToBeat(Math.ceil(bpb/2)*6,sw)*spb,0.8*spb,v,0.11)}
-        bl[bi].forEach((m,k)=>bass(ac,rb,barStart+k*spb,0.92*spb,m,k===0?1:(k%2?0.8:0.9)));
+        if(bar.chords.length>1&&!pat.some(bt=>bt>=bpb/2)){const v=voicingFor(bar.chords[1],prevV);prevV=v;PH(barStart+tickToBeat(Math.ceil(bpb/2)*6,sw)*spb,0.8*spb,v,0.11)}
+        bl[bi].forEach((m,k)=>BS(barStart+k*spb,0.92*spb,m,k===0?1:(k%2?0.8:0.9)));
         if(bpb===4){
           kick(ac,rb,barStart,0.25);
           snare(ac,rb,barStart+1*spb,0.12);snare(ac,rb,barStart+3*spb,0.12);
@@ -144,7 +267,7 @@ function playAllInner(){
     });
     if(cur.playSolo!==false)buildAudioEvents(so,bpm,sw).forEach(e=>{
       const tt=start+cr*chLen+e.start;
-      jobs.push({t:tt-0.02,f:()=>mel(ac,master,tt,e.dur,e.midi,cur.tone||'flugel',e.vel,e.end)});
+      jobs.push({t:tt-0.02,f:()=>{const lb=banks[LEAD_SOUND[cur.tone]];if(lb)leadSample(ac,master,lb,tt,e.dur,e.midi,e.vel,e.end);else mel(ac,master,tt,e.dur,e.midi,LEAD_SOUND[cur.tone]?'flugel':(cur.tone||'flugel'),e.vel,e.end)}});
     });
   });
   jobs.sort((x,y)=>x.t-y.t);
@@ -168,6 +291,35 @@ function playAllInner(){
     au.raf=requestAnimationFrame(loop);
   };
   loop();
+}
+/* v0.21 스타일별 드럼 */
+function drumsFor(feel,ac,out,bs,spb,bpb,sw,rng){
+  const at=b=>bs+b*spb;
+  if(bpb!==4){kick(ac,out,at(0),0.22);for(let k=0;k<bpb;k++)ridePing(ac,out,at(k),0.05);return}
+  if(feel==='ballad'){        /* 브러시: 2·4 스네어 쓸기 + 4분 라이드 */
+    kick(ac,out,at(0),0.14);[1,3].forEach(b=>snare(ac,out,at(b),0.05));
+    for(let k=0;k<4;k++)hat(ac,out,at(k),0.035);
+    [0,1,2,3].forEach(b=>ridePing(ac,out,at(b),0.035));return}
+  if(feel==='bossa'){         /* 크로스스틱 보사 패턴 + 8분 하이햇 + 1·3 킥 */
+    [0,2].forEach(b=>kick(ac,out,at(b),0.2));[1.5,3].forEach(b=>kick(ac,out,at(b),0.1));
+    [0,0.75,1.5,2.5,3.25].forEach(b=>click(ac,out,at(b),1700,0.05));
+    for(let k=0;k<8;k++)hat(ac,out,at(k/2),k%2?0.03:0.05);return}
+  if(feel==='latin'){         /* 송고/툼바오 느낌: 카우벨 + 8분 하이햇 + 킥 */
+    [0,1.5,2,3.5].forEach(b=>kick(ac,out,at(b),0.2));
+    [0,1,2,2.5,3].forEach(b=>click(ac,out,at(b),800,0.06));
+    for(let k=0;k<8;k++)hat(ac,out,at(k/2),k%2?0.035:0.05);snare(ac,out,at(3),0.08);return}
+  if(feel==='shuffle'){       /* 셔플: 셋잇단 라이드·하이햇 + 2·4 백비트 */
+    [0,2].forEach(b=>kick(ac,out,at(b),0.24));[1,3].forEach(b=>snare(ac,out,at(b),0.13));
+    for(let k=0;k<4;k++){ridePing(ac,out,at(k),0.06);ridePing(ac,out,at(k+0.66),0.04)}return}
+  if(feel==='funk'){          /* 16분 하이햇 + 2·4 스네어 + 고스트 */
+    [0,0.75,2.5].forEach(b=>kick(ac,out,at(b),0.26));[1,3].forEach(b=>snare(ac,out,at(b),0.15));
+    if(rng()<0.5)snare(ac,out,at(1.75),0.04);
+    for(let k=0;k<16;k++)hat(ac,out,at(k/4),k%2?0.025:0.05);return}
+}
+/* 리드 샘플: 프레이즈 끝 긴 음은 여운을 길게 */
+function leadSample(ac,out,bank,when,dur,midi,vel,isEnd){
+  if(!ac._leadLP){ac._leadLP=ac.createBiquadFilter();ac._leadLP.type='lowpass';ac._leadLP.frequency.value=5200;ac._leadLP.Q.value=0.5;ac._leadLP.connect(out)}
+  playSample(ac,ac._leadLP,bank,when,dur,midi,0.3*(vel||0.85),isEnd?0.35:0.07);
 }
 function click(ac,out,when,freq,vol){
   const o=ac.createOscillator(),g=ac.createGain();
@@ -283,6 +435,7 @@ function mel(ac,out,when,dur,midi,tone,vel,isEnd){
   f.connect(g);g.connect(out);
 }
 function stopAll(){
+  cur._playTok=(cur._playTok||0)+1;
   if(cur.audio){
     if(cur.audio.raf)cancelAnimationFrame(cur.audio.raf);
     if(cur.audio.timer)clearInterval(cur.audio.timer);
@@ -294,7 +447,10 @@ function stopAll(){
 
 /* ── 재생 예외 복구: 조용한 실패 대신 화면에 원인을 표시 ── */
 function playAll(){
-  try{playAllInner()}
+  try{
+    const p=playAllInnerAsync();
+    if(p&&p.catch)p.catch(e=>{console.error('재생 오류:',e);stopAll();$('#btnPlay').textContent='▶ 재생';try{$('#paperTitle').textContent='⚠ 재생 오류: '+e.message}catch(_){}});
+  }
   catch(e){
     console.error('재생 오류:',e);
     stopAll();$('#btnPlay').textContent='▶ 재생';

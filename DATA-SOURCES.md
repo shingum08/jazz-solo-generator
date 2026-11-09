@@ -45,3 +45,11 @@ python3 tools/export.py           # → tools/data/wjd_export.json (블렌딩 �
 - `analyze.py`: 리듬 전이·코드 대비 음 분포·음정 분포·공통 셀 마이닝 (독립 소요 수 분)
 - `phrase_stats.py`: 프레이즈 길이·쉼 백분위 (섹션 테이블 PHRASE 기준)
 - `export.py`: 그룹별 프로필을 스타일 9종으로 블렌딩하고 `engine/style_data.js`에 주입될 JSON 생성
+
+
+## 악기 샘플 (v0.21~)
+
+- **무엇**: General MIDI 악기별 단음 녹음(mp3). 재생 시 브라우저가 필요한 음만 받아 씀(앱 파일에 포함하지 않음).
+- **제공**: midi-js-soundfonts — Benjamin Gleitzman, https://github.com/gleitz/midi-js-soundfonts
+- **라이선스**: FluidR3_GM — Creative Commons Attribution 3.0 / MusyngKite — Creative Commons Attribution-ShareAlike 3.0
+- **사용 악기**: FluidR3_GM(acoustic_grand_piano, electric_piano_1, acoustic_guitar_nylon, acoustic_bass, electric_bass_finger, flute, vibraphone), MusyngKite(tenor_sax, alto_sax, trumpet)

@@ -2865,7 +2865,7 @@ function headAbc(prog,tr){
           if(want!==c1||want!==c2)s+=want===''?'=':want;
           exact[p.name]=want;letter[p.letter]=want;
           const dl=m===cnt-1?d+rem:d;
-          s+=p.name+(dl>1?dl:'');
+          s+=p.name+(dl>1?dl:'')+' ';
         }
       });
       return s+' ';

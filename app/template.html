@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>즉흥 악보 생성기 v0.27.0 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
+<title>즉흥 악보 생성기 v0.27.1 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 </script>
 <script>
 /*__PLAYBACK_START__*/
-/* ── Web Audio 재생 엔진 v0.27.0 ──
+/* ── Web Audio 재생 엔진 v0.27.1 ──
    · 스윙비: WJD 실측(템포별 중앙값 120BPM 0.63 → 280BPM 0.54) + 연주자 프로필 보정
    · 아티큘레이션: 붙임줄 음은 한 소리로, 엇박 8분 살짝 강조(비밥 악센트), 라인 속 낮은 음은 고스트,
      프레이즈 끝음은 길게 + 비브라토, 레가토 겹침
@@ -423,9 +423,9 @@ input[type=range]{width:100%;accent-color:var(--brass);cursor:pointer}
 .zval{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut);min-width:44px;text-align:center}
 .chpage .sheetwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .chpage .zoomed{transform-origin:0 0}
-/* v0.27.0 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
+/* v0.27.1 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
 .abcjs-notehead{fill:var(--c-scl,#2d6fb4)}
-/* v0.27.0 음이름 12색 모드 */
+/* v0.27.1 음이름 12색 모드 */
 .pc0{fill:#e6194b}.pc1{fill:#f58231}.pc2{fill:#ffe119}.pc3{fill:#bfef45}.pc4{fill:#3cb44b}.pc5{fill:#42d4f4}
 .pc6{fill:#4363d8}.pc7{fill:#911eb4}.pc8{fill:#f032e6}.pc9{fill:#9a6324}.pc10{fill:#469990}.pc11{fill:#e6c229}
 .lgoff .abcjs-notehead{fill:currentColor}
@@ -552,8 +552,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .editpop .popbtns button:hover{border-color:var(--brass);color:var(--brass-deep)}
 .notehead-sel{fill:var(--rose)!important;stroke:var(--rose)!important}
 
-/* v0.27.0 툴바 · 드롭다운 */
-/* ── v0.27.0 코러스 페이지(가로 스크롤 · 스냅) ── */
+/* v0.27.1 툴바 · 드롭다운 */
+/* ── v0.27.1 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
 .bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
@@ -579,7 +579,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .fbbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .fbmsg{font-size:12.5px;color:var(--brass);min-height:1em;margin:4px 0 0}
 
-/* ── 모바일 대응 (v0.27.0) ── */
+/* ── 모바일 대응 (v0.27.1) ── */
 @media(max-width:880px){
   .toolbar{gap:8px}
   .tb{min-width:calc(50% - 6px)}
@@ -655,7 +655,7 @@ body.fslock{overflow:hidden}
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="eyebrow">Concept Prototype · v0.27.0</div>
+    <div class="eyebrow">Concept Prototype · v0.27.1</div>
     <h1>즉흥 악보 생성기</h1>
     <p class="sub">리얼북 필수 <b style="color:var(--brass);font-weight:500">357곡</b>의 코드 진행 위에 매번 새로운 연습용 솔로를 만듭니다. 곡 검색 · 아티스트 스타일 · 반음 단위 조 변환을 지원합니다.</p>
   </div>
@@ -741,8 +741,8 @@ body.fslock{overflow:hidden}
 
 <section class="how">
   <div class="wrap">
-    <h2>v0.27.0 엔진이 한 소절을 만드는 순서</h2>
-    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.27.0는 이 순서를 그대로 따릅니다.</p>
+    <h2>v0.27.1 엔진이 한 소절을 만드는 순서</h2>
+    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.27.1는 이 순서를 그대로 따릅니다.</p>
     <div class="layers">
       <div class="layer"><div class="n">STEP 1 · 화성 분석</div><h4>코드의 기능 읽기</h4><p>D7→Gm이면 "단조로 가는 Ⅴ" → ♭9·♭13 사용. G♭7→F면 트라이톤 대리 → 리디안 ♭7. 해결되는 maj7은 Ⅰ, Ⅳ 자리는 리디안. 같은 7th 코드라도 가는 곳에 따라 스케일이 달라집니다.</p></div>
       <div class="layer"><div class="n">STEP 2 · 호흡</div><h4>프레이즈·쉼 계획</h4><p>연주자별 실측 프레이즈 길이와 쉼 길이 분포로 호흡을 정하고, 8마디 형식 경계 직전에 종지하도록 맞춥니다. 목관은 최대 2마디마다 숨을 쉽니다.</p></div>
@@ -767,8 +767,8 @@ body.fslock{overflow:hidden}
 </footer>
 
 <script id="engine">
-/* ═══════════ 음악 엔진 v0.27.0 (UI와 분리 · 순수 로직) ═══════════
-   v0.11 → v0.27.0 핵심 변경
+/* ═══════════ 음악 엔진 v0.27.1 (UI와 분리 · 순수 로직) ═══════════
+   v0.11 → v0.27.1 핵심 변경
    ① 화성 분석: 코드 종류만이 아니라 "기능"을 읽는다 (Ⅱ·Ⅴ→장조/단조·트라이톤 대리·Ⅳ 리디안·토닉 마이너)
       → 코드마다 코드-스케일·텐션·가이드톤(3·7음)을 따로 배정
    ② 타깃음 라인: 코드가 바뀌는 다운비트에 가이드톤을 먼저 정하고, 그 앞 1~2음을
@@ -1476,7 +1476,7 @@ STYLE_DATA.cells=STYLE_DATA.cells.concat(CURATED_CELLS.map((c,i)=>Object.assign(
 </script>
 
 <script>
-/* ═══════════ UI · 재생 · 저장 (v0.27.0) ═══════════ */
+/* ═══════════ UI · 재생 · 저장 (v0.27.1) ═══════════ */
 'use strict';
 const $=s=>document.querySelector(s);
 const KEYNAMES=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
@@ -1486,7 +1486,7 @@ const cur={noteColors:'off',selProg:'blue-bossa',trUser:0,selDiff:2,selInst:'win
 /* ── 곡 선택 박스 + 검색 ── */
 const songSel=$('#songSel');
 (function(){
-  /* v0.27.0 곡 목록 — 장르 옵트그룹 완전 제거, 알파벳 순 단일 목록 */
+  /* v0.27.1 곡 목록 — 장르 옵트그룹 완전 제거, 알파벳 순 단일 목록 */
   Object.entries(SONGDB)
     .sort((a,b)=>(a[1].name||a[1].n||'').localeCompare(b[1].name||b[1].n||''))
     .forEach(([id,s])=>{
@@ -1633,7 +1633,7 @@ function applyView(){
   setSpelling(prog,songKeyPc(),tr);
   renderSheet();
 }
-/* v0.27.0 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
+/* v0.27.1 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
    각 마디가 그 코드의 연습 음형(8분음표 라인)으로 채워지는 전곡 연습시트. 무작위 솔로 대신 */
 const D_PENTA={maj:[0,2,4,7,9],min:[0,3,5,7,10],dom:[0,2,4,7,10],domalt:[0,2,4,7,10],hdim:[0,3,5,10],dim:[0,2,3,5,6,8,9,11]};
 const D_VAR={maj:[[0,2,4,5,7,9,11],[0,2,4,6,7,9,11]],min:[[0,2,3,5,7,9,10],[0,2,3,5,6,7,9,10],[0,2,3,5,7,9,11]],dom:[[0,2,4,5,7,9,10],[0,2,4,6,7,9,10],[0,1,4,5,7,8,10],[0,1,4,5,7,10]],domalt:[[0,1,4,5,7,8,10],[0,2,4,6,7,9,10],[0,1,4,5,7,10]],hdim:[[0,1,3,5,6,8,10],[0,2,3,5,6,8,10]],dim:[[0,2,3,5,6,8,9,11]]};
@@ -1649,47 +1649,68 @@ function updDrill(){
   const dw=$('#drillWrap');if(!dw)return;
   if(cur.view!=='drill'||!cur.soloBase){dw.style.display='none';return}
   dw.style.display='block';
-  const tr=(cur.selTrans||0)+(cur.trUser||0),tp=drillTopic();
+  const tr=cur.selTrans||0,tp=drillTopic();
   const prog=SONGDB[cur.selProg];
   const bars=barChords(prog,mod12(prog.key+(cur.trUser||0)));
   const what=tp==='ct'?'코드톤(뿌리·3·5·7음)':tp==='penta'?'펜타토닉 5음':tp==='scale'?'기본 스케일':tp==='gt'?'가이드톤(3음·7음) 연결 라인 — 7→3 반음 해결':'활용 스케일(4마디마다 변형)';
   dw.innerHTML='<div class="seclab">DRILL · 연습시트 — 주제 '+TOPIC_L[tp]+'</div>'
-    +'<p class="hint">무작위 솔로 대신, 각 마디가 그 코드의 '+what+' 8분음표 라인으로 이어진다. 마디 사이는 가까운 음에서 이어지도록(보이스리딩) 만들었다. 「연습 주제」를 바꾸고 악보 생성을 누르면 이 시트도 함께 바뀐다.</p>'
+    +'<p class="hint">무작위 솔로 대신, 각 마디가 그 코드의 '+what+(tp==='gt'?' 중심으로 이어집니다. 기본은 2분음표이며 홀수 박자·코드 구간 끝은 짧게 나눕니다. 가능한 하행 5도 전환에서 7→3 반음 해결을 우선합니다.':' 8분음표 라인으로 이어집니다.')+' 「연습 주제」를 바꾸고 악보 생성을 누르면 시트도 함께 바뀝니다.</p>'
     +'<div id="drillSheet" class="drillsheet"></div>';
   if(typeof ABCJS!=='undefined')try{ABCJS.renderAbc($('#drillSheet'),drillSheetAbc(bars,tr,tp,prog.bpb||4),{responsive:'resize',paddingtop:4,paddingbottom:4,paddingleft:2,paddingright:0})}catch(e){console.error(e)}
+}
+/* 가이드톤은 코드마다 도수 이름을 따로 기록한다. 음정 숫자끼리 비교하지 않는다. */
+function guideDrillEvents(bars,tr,bpb){
+  const GM={maj7:[4,11],'6':[4,9],m7:[3,10],m9:[3,10],m6:[3,9],'7':[4,10],'9':[4,10],'7b9':[4,10],'7#9':[4,10],m7b5:[3,10],dim7:[3,9]};
+  const slots=[];
+  bars.forEach((bar,b)=>{
+    const lens=bar.length===1?[bpb]:[Math.ceil(bpb/2),Math.floor(bpb/2)];
+    let t=0;
+    bar.forEach((c,ci)=>{
+      let rem=lens[ci]*6;
+      while(rem>0){const d=Math.min(12,rem);slots.push({b,t,d,c,root:mod12(c.root+tr),gs:GM[c.type]||[4,10],first:t===0||rem===lens[ci]*6});t+=d;rem-=d}
+    });
+  });
+  /* 후보 전체의 최단 경로: 작은 도약과 실제 반음 7→3 해결을 우선한다. */
+  let states=[];
+  slots.forEach((s,i)=>{
+    const next=[];
+    s.gs.forEach((g,j)=>{for(let m=55;m<=81;m++)if(mod12(m-s.root)===g){
+      const degree=j===0?3:7;
+      let cost=i===0?Math.abs(m-67)*0.15+(degree===7?0:0.2):Infinity,from=-1;
+      states.forEach((p,k)=>{
+        const leap=Math.abs(m-p.m),prev=slots[i-1];
+        if(leap>7)return;
+        let v=p.cost+leap+(leap>4?(leap-4)*3:0);
+        if(s.first&&mod12(s.root-prev.root)===5&&p.degree===7&&degree===3&&leap===1)v-=40;
+        if(s.c===prev.c&&p.degree===degree)v+=0.8;
+        if(v<cost){cost=v;from=k}
+      });
+      next.push({m,degree,cost,from});
+    }});
+    s.states=next;states=next;
+  });
+  if(!slots.length)return [];
+  let k=states.reduce((best,p,i)=>p.cost<states[best].cost?i:best,0);
+  for(let i=slots.length-1;i>=0;i--){const p=slots[i].states[k];slots[i].midi=p.m;slots[i].degree=p.degree;k=p.from;delete slots[i].states}
+  return slots;
 }
 function drillSheetAbc(bars,tr,topic,bpb){
   let s='X:1\nM:'+bpb+'/4\nL:1/8\nQ:1/4=140\nK:C\n';
   const rows=[];let prev=null;
+  const guide=topic==='gt'?guideDrillEvents(bars,tr,bpb):null;
   for(let i=0;i<bars.length;i+=4){
-    const chunk=bars.slice(i,i+4).map(bar=>{
-      const segs=bar.length>1?bar.map(c=>({c,len:bpb})):bar.map(c=>({c,len:bpb*2}));
+    const chunk=bars.slice(i,i+4).map((bar,j)=>{
+      const lengths=bar.length===1?[bpb*2]:[Math.ceil(bpb/2)*2,Math.floor(bpb/2)*2];
+      const segs=bar.map((c,k)=>({c,len:lengths[k]}));
       let out='';const exact={},letter={};   /* 마디 안 임시표 지속 */
       if(topic==='gt'){
-        const GMAP={maj7:[4,11],'6':[4,9],m7:[3,10],m9:[3,10],m6:[3,9],'7':[4,10],'9':[4,10],'7b9':[4,10],'7#9':[4,10],m7b5:[3,10],dim7:[3,9]};
-        segs.forEach(sg=>{
-          const c=sg.c,rootT=mod12(c.root+tr),gs=GMAP[c.type]||[4,10];
-          const b0=rootT>6?53+rootT:65+rootT;
-          const cands=[];gs.forEach(g=>{for(let o=-1;o<=1;o++){const m2=b0+g+12*o;if(m2>=55&&m2<=81)cands.push({m:m2,g})}});
-          let pick;
-          if(prev===null)pick=cands.find(x=>x.g===gs[1])||cands[0];
-          else{
-            const want=lastG===gs[1]?gs[0]:gs[1];
-            const pref=cands.filter(x=>x.g===want),alt2=pref.length?pref:cands;
-            let best=alt2[0];for(const x of alt2)if(Math.abs(x.m-prev)<Math.abs(best.m-prev))best=x;
-            pick=best;
-          }
-          prev=pick.m;lastG=pick.g;
-          out+='"'+chordSymbol(rootT,c.type)+'" ';
-          const p=spellParts(pick.m,rootT,CHORD_TYPES[c.type].scale),want=p.acc;
+        guide.filter(n=>n.b===i+j).forEach(n=>{
+          if(n.first)out+='"'+chordSymbol(n.root,n.c.type)+'" ';
+          const p=spellParts(n.midi,n.root,CHORD_TYPES[n.c.type].scale),want=p.acc;
           const c1=exact[p.name]!==undefined?exact[p.name]:'',c2=letter[p.letter]!==undefined?letter[p.letter]:'';
           if(want!==c1||want!==c2)out+=want===''?'=':want;
           exact[p.name]=want;letter[p.letter]=want;
-          const dm={8:'8',7:'4.',6:'4.',5:'2.',4:'4',3:'2.',2:'2',1:'1'}[sg.len]||'1';
-          out+=p.name+dm;
-          const used={8:8,7:6,6:6,5:3,4:4,3:3,2:2,1:1}[sg.len]||1;
-          for(let r2=used;r2<sg.len;r2++)out+=' z';
-          out+=' ';
+          out+=p.name+abcDur(n.d,false)+' ';
         });
         return out;
       }
@@ -1736,7 +1757,7 @@ function headAbc(prog,tr){
       const bi=i+j;let lab='';
       if(bi%P===0&&secs[bi/P])lab='"^['+secs[bi/P]+']"';
       const half=b.length>1?(bpb===5?[3,2]:[Math.ceil(bpb/2),Math.floor(bpb/2)]):[bpb];
-      const exact={},letter={};   /* 마디 안 임시표 지속(v0.27.0 코드톤 음표) */
+      const exact={},letter={};   /* 마디 안 임시표 지속(v0.27.1 코드톤 음표) */
       let s=' '+lab;
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
@@ -1821,7 +1842,7 @@ function renderSheet(){
 }
 
 function markNav(){[...$('#chNav').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===cur.pageIdx))}
-/* v0.27.0 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
+/* v0.27.1 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
 const ZOOMBAR_HTML='<div class="zoombar"><button class="zbtn" data-z="-">−</button><span class="zval">100%</span><button class="zbtn" data-z="+">+</button><select class="zbtn zsel" data-color="1" onchange="window.__setNoteColor&&window.__setNoteColor(this.value)"><option value="off">음표색: 끔(검정)</option><option value="role">코드톤·스케일</option><option value="pitch">음이름 12색</option></select></div>';
 const NOTE_CSS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 function colorNotes(solo,svg){
@@ -1910,7 +1931,7 @@ function renderSaved(){
     d.appendChild(b);el.appendChild(d);
   });
 }
-/* v0.27.0 내보내기 — PNG 저장(PC 다운로드·휴대폰 갤러리) · 공유·메일 */
+/* v0.27.1 내보내기 — PNG 저장(PC 다운로드·휴대폰 갤러리) · 공유·메일 */
 function sheetPng(cb){
   const svg=$('#staff svg');if(!svg){alert('먼저 악보를 생성해 주세요');return}
   const clone=svg.cloneNode(true);
@@ -2041,7 +2062,7 @@ function popAct(act){
 /* ── 피드백: 입력창 → GitHub 이슈(곡·설정 자동 첨부) 또는 내용 복사 ── */
 function fbInfo(){
   const so=songSel.selectedOptions&&songSel.selectedOptions[0]?songSel.selectedOptions[0].textContent:'-';
-  return ['버전: v0.27.0','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
+  return ['버전: v0.27.1','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
 }
 $('#btnFeedback').onclick=()=>{$('#fbModal').style.display='flex';$('#fbText').focus();$('#fbMsg').textContent=''};
 $('#fbClose').onclick=()=>{$('#fbModal').style.display='none'};
@@ -2072,86 +2093,6 @@ gen();
 <script>
 window.addEventListener('error',e=>{try{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:8px;left:8px;background:#a03b25;color:#fff;padding:8px 12px;z-index:99;font-size:12px;border-radius:6px';d.textContent='오류: '+e.message;document.body.appendChild(d)}catch(_){}});
 </script>
-<script>
-/* v0.27 MusicXML 내보내기 — MuseScore·Flat 등에서 열어 편집·인쇄할 수 있는 표준 악보 파일 */
-function xmlSpell(m,fifths){
-  const SH=[['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
-  const FL=[['C',0],['D',-1],['D',0],['E',-1],['E',0],['F',0],['G',-1],['G',0],['A',-1],['A',0],['B',-1],['B',0]];
-  const t=(fifths>=0?SH:FL)[((m%12)+12)%12];
-  return {step:t[0],alter:t[1],oct:Math.floor(m/12)-1};
-}
-const MAJ_FIFTHS=[0,-5,2,-3,4,-1,6,1,-4,3,-2,5];
-const XML_KIND={'maj7':'major-seventh','6':'major','m7':'minor-seventh','m9':'minor-ninth','m6':'minor-sixth','7':'dominant','9':'dominant-ninth','7b9':'dominant-ninth','7#9':'dominant-ninth','m7b5':'half-diminished','dim7':'diminished-seventh'};
-function xmlDur(d,trip){
-  let u=Math.max(1,Math.round(d*4));
-  const list=trip?[[32,'half'],[16,'quarter'],[8,'eighth'],[4,'16th']]:[[96,'whole'],[48,'half'],[24,'quarter'],[12,'eighth'],[6,'16th'],[3,'32nd']];
-  for(const v of list)if(u>=v[0])return {dur:v[0],type:v[1]};
-  return {dur:u,type:'32nd'};
-}
-function xmlNote(m,d,trip,tieStop,tieStart,fifths){
-  const sp=xmlSpell(m,fifths),dd=xmlDur(d,trip);
-  return '<note><pitch><step>'+sp.step+'</step>'+(sp.alter?'<alter>'+sp.alter+'</alter>':'')+'<octave>'+sp.oct+'</octave></pitch><duration>'+dd.dur+'</duration>'
-    +(tieStop?'<tie type="stop"/>':'')+(tieStart?'<tie type="start"/>':'')
-    +'<voice>1</voice><type>'+dd.type+'</type>'
-    +(trip?'<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>':'')
-    +(sp.alter?'<accidental>'+(sp.alter>0?'sharp':'flat')+'</accidental>':'')
-    +((tieStop||tieStart)?'<notations>'+(tieStop?'<tied type="stop"/>':'')+(tieStart?'<tied type="start"/>':'')+'</notations>':'')
-    +'</note>\n';
-}
-function xmlRest(d){
-  const dd=xmlDur(d,false);
-  return '<note><rest/><duration>'+dd.dur+'</duration><voice>1</voice><type>'+dd.type+'</type></note>\n';
-}
-function buildMusicXml(){
-  const s=cur.solo,sg=SONGDB[cur.selProg];if(!s)return null;
-  const keyPc=mod12(sg.key+(cur.trUser||0));
-  const fifths=MAJ_FIFTHS[songIsMinor(sg)?(keyPc+3)%12:keyPc];
-  const bpb=sg.bpb||4,TPB=bpb*6;
-  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  let out='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n'
-    +'<work><work-title>'+esc(cur.sheetTitle||sg.name||'Solo')+'</work-title></work>\n'
-    +'<identification><creator type="composer">Jazz Solo Generator</creator></identification>\n'
-    +'<part-list><score-part id="P1"><part-name>Solo</part-name></score-part></part-list>\n<part id="P1">\n';
-  const evs=[];s.bars.forEach((bar,b)=>bar.notes.forEach(n=>{if(n.midi!==null)evs.push({t:b*TPB+n.t,d:n.d,midi:n.midi,trip:!!n.trip})}));
-  evs.sort((a,b)=>a.t-b.t);
-  let ei=0;
-  for(let b=0;b<s.bars.length;b++){
-    const t0=b*TPB,t1=t0+TPB,bar=s.bars[b];
-    out+='<measure number="'+(b+1)+'">\n';
-    if(b===0){
-      const bpm=(+($('#bpm')&&$('#bpm').value)||120);
-      out+='<attributes><divisions>24</divisions><key><fifths>'+fifths+'</fifths></key><time><beats>'+bpb+'</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>\n'
-        +'<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>'+bpm+'</per-minute></metronome></direction-type><sound tempo="'+bpm+'"/></direction>\n';
-    }
-    bar.chords.forEach((ch,ci)=>{
-      const ct=t0+(ci*(TPB/bar.chords.length));
-      const rp=xmlSpell(ch.root,fifths);
-      out+='<harmony><root><root-step>'+rp.step+'</root-step>'+(rp.alter?'<root-alter>'+rp.alter+'</root-alter>':'')+'</root><kind>'+((XML_KIND[ch.type]||'dominant'))+'</kind></harmony>\n';
-    });
-    let cur2=t0;
-    while(ei<evs.length&&evs[ei].t+evs[ei].d<=t0)ei++;
-    let k=ei;
-    while(k<evs.length&&evs[k].t<t1){
-      const e=evs[k];
-      const st=Math.max(t0,e.t),en=Math.min(t1,e.t+e.d);
-      if(st>cur2)out+=xmlRest(st-cur2);
-      out+=xmlNote(e.midi,en-st,e.trip,e.t<t0,e.t+e.d>t1,fifths);
-      cur2=en;k++;
-    }
-    if(cur2<t1)out+=xmlRest(t1-cur2);
-    out+='</measure>\n';
-  }
-  out+='</part>\n</score-partwise>';
-  return out;
-}
-$('#btnXml').addEventListener('click',()=>{
-  const xml=buildMusicXml();
-  if(!xml){alert('먼저 악보를 생성해 주세요');return}
-  const a=document.createElement('a');
-  const u=URL.createObjectURL(new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'}));
-  a.href=u;a.download=((cur.sheetTitle||'solo')+'.musicxml').replace(/[\\/:*?"<>|]/g,'_');
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
-});
-</script>
+<!--__MUSICXML_MODULE__-->
 </body>
 </html>

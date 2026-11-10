@@ -63,4 +63,6 @@ console.log({강박코드톤:r(m.ctStrong,m.strong),전환가이드톤:r(m.guide
   }
   const b1=E.barChords(E.SONGDB['all-of-me'],2)[0][0];
   console.log('조 변환 검증: 오류 '+bad+' · All of Me +2 첫 코드 root='+b1.root+'(D=2) '+b1.type);
+  if(bad)process.exitCode=1;
 }
+if(errs.length||Object.values(viol).some(n=>n>0))process.exitCode=1;

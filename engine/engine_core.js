@@ -232,7 +232,7 @@ function transposeSolo(solo,semis,inst,forceShift){
   return out;
 }
 function analyzeHarmony(bars,keyPc,bpb){
-  bpb=bpb||4;const TPB=bpb*6,splt=bpb===5?18:12;
+  bpb=bpb||4;const TPB=bpb*6,splt=Math.ceil(bpb/2)*6;
   const segs=[];
   bars.forEach((bar,b)=>{const off=b*TPB;
     if(bar.length===1)segs.push({bar:b,t0:off,root:bar[0].root,type:bar[0].type});
@@ -294,6 +294,53 @@ function sampleQuart(rng,q,lo,hi){ /* 사분위 [Q1,Q2,Q3] → 대략적 분포 
   return Math.max(lo,Math.min(hi,v));
 }
 
+/* v0.27 분류는 명시적 어법 메타데이터/확인된 id만 사용한다.
+   c는 넓은 카탈로그 분류(예: Giant Steps도 모달)이므로 모달 판정에 쓰지 않는다. */
+const RHYTHM_IDS=['oleo','i-got-rhythm','anthropology','rhythm-a-ning'];
+const MODAL_IDS=['so-what','impressions','maiden-voyage','milestones','little-sunflower','chameleon','take-five','my-favorite-things'];
+function classifySong(id,prog){
+  if(['standard','blues','rhythm','modal'].includes(prog.songType))return prog.songType;
+  if(RHYTHM_IDS.includes(id))return 'rhythm';
+  if(id==='blues12'||id==='blues'||(prog.c==='블루스'&&prog.bars.length===12))return 'blues';
+  if(MODAL_IDS.includes(id))return 'modal';
+  return 'standard';
+}
+/* 직접 작성한 교육용 리듬 윤곽 — WJD 전사/파생 템플릿이 아니다. */
+const RHY_TPL=[
+  ['Q','E','E','Q','Q','E','E','H'],
+  ['Uh','E','E','Q','E','E','H'],
+  ['E','E','Q','Ur','E','E','Q','H'],
+  ['Q','T','E','E','Q','H'],
+  ['E','E','E','E','Q','Q','H'],
+  ['Q','Q','E','E','E','E','H'],
+  ['Uh','Q','E','E','Q','E','E','H'],
+  ['Q','E','E','Q','R','R','E','E','Q','H'],
+  ['E','Q','Q','H','R','E','E','Q','H'],
+  ['Q','E','Ur','E','E','Q','Q','H']];
+function rhythmToken(k,prev,first,diff,fp,rng,density){
+  if(!ALLOWED[diff][k])k='Q';
+  if(k==='T'&&rng()>Math.min(1,fp.T/fp.QH))k='E';
+  if(k==='E'&&rng()>Math.min(1,fp.E/fp.QH))k='Q';
+  if((k==='E'||k==='T')&&density<1&&rng()>density)k='Q';
+  if(first&&k==='Uh')k=diff>=2?'Ur':'Q';
+  if(first&&!NOTE_TOK[k])k='Q';
+  if(k==='H'&&(prev==='R'||prev==='T'))k='Q';
+  if(k==='Uh'&&(prev==='R'||prev==='T'))k=diff>=2?'Ur':'Q';
+  return k;
+}
+function fitRhythmTemplate(src,need,diff,fp,rng,density){
+  const out=[];
+  for(let j=0;j<need;j++){
+    /* 종지 H는 잘라 버리지 않고 마지막 박에 보존. 긴 프레이즈는 몸체를 반복한다. */
+    const k=j===need-1&&need>1?'H':src[j%Math.max(1,src.length-1)];
+    out.push(rhythmToken(k,out[j-1]||'R',j===0,diff,fp,rng,density));
+  }
+  if(need>1){if(out[need-2]==='R'||out[need-2]==='T')out[need-2]='Q';out[need-1]='H'}
+  return out;
+}
+function rhythmBeatRow(bp){return 1+((bp-1)%4)} /* 실측 표는 1~4박만 제공 */
+function sectionIndex(t,phrase,bpb){return Math.floor(t/(phrase*bpb*6))}
+
 /* ── 메인 생성기 ── */
 function generateSolo(progId,keyPc,diff,seed,inst,opts){
   opts=opts||{};
@@ -312,18 +359,11 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   const RG={brass:[59,82],wind:[59,82],free:[52,86]}[inst];
   const LO=RG[0],HI=RG[1];
   const ARC=(opts.arc&&opts.arc.n>1)?opts.arc:{i:0,n:1};   /* v0.27 코러스 곡선: 1코러스 성긴·낮게 → 마지막 코러스 촘촘·높게 후 이완 */
-  const rng=mulberry32(seed||Date.now());
+  const rng=mulberry32(seed===undefined?Date.now():seed);
   const prog=(typeof SONGDB!=='undefined'&&SONGDB[progId])?SONGDB[progId]:PROGS[progId];
   const bars=barChords(prog,keyPc);
   /* v0.27 곡 유형별 어법 — 블루스(블루노트 어휘)·모달(펜타토닉 중심)·리듬체인지(브리지 도미넌트 강조) */
-  const songType=(()=>{
-    if(prog.c==='블루스')return 'blues';
-    const tot=Math.max(1,bars.reduce((a,b)=>a+b.length,0));let dom=0;
-    bars.forEach(b=>b.forEach(x=>{if(x.t==='7'||x.t==='9'||x.t==='7b9'||x.t==='7#9')dom++}));
-    const dr=dom/tot;
-    if(/rhythm/i.test(progId)||dr>0.45)return 'rhythm';
-    if(dr<0.12)return 'modal';
-    return 'standard';})();
+  const songType=classifySong(progId,prog);
   if(songType==='blues'){FP.heavyCT*=0.6;FP.chrom=Math.min(1.4,FP.chrom*1.3)}   /* 블루스: 강박 덜 엄격, 블루노트 여유 */
   if(songType==='rhythm'){FP.ctW*=1.25;FP.heavyCT*=0.85}                        /* 리듬체인지: 코드톤 주도 라인 */
   if(songType==='modal'){FP.heavyCT*=0.85}
@@ -361,19 +401,22 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     if(inst==='free'||!useGroups)return 1;
     const b=Math.min(NB-1,Math.floor(t/TPB)),pl=plans[Math.floor(b/8)];
     const g=groupOf(m),act=b%8<4?pl.first:pl.second;
-    return (g===act||((b%8===4||b%8===5)&&g===pl.first))?1:0.08;
+    return (g===act||((b%8===4||b%8===5)&&g===pl.first))?1:(ARC.n>1?0.7:0.08);
   };
   const centerAt=t=>{
     if(inst==='free'||!useGroups)return inst==='free'?70:71;
     const b=Math.min(NB-1,Math.floor(t/TPB)),pl=plans[Math.floor(b/8)];
-    return (b%8<4?pl.first:pl.second)==='A'?66:76;
+    const c=(b%8<4?pl.first:pl.second)==='A'?66:76;
+    return ARC.n>1?71+(c-71)*0.2:c;
   };
   const MAXLEAP=inst==='free'?12:7;
 
   /* ── ④ 프레이즈 계획 ── */
   const phLenQ=PF?PF.stats.phLen:[4.2,7.1,13.1],gapQ=PF?PF.stats.gap:[1.2,2,3.1];
   const capBeats=inst==='wind'?8:(inst==='brass'?12:16);
-  const lenScale=[0,0.75,0.9,1][diff]*(ARC.n>1?(ARC.i===0?0.82:(ARC.i>=ARC.n-1?1.18:1)):1);
+  const lenScale=[0,0.75,0.9,1][diff];
+  const phraseCap=ARC.n>1&&ARC.i===0?Math.max(3,Math.floor(capBeats*0.72)):capBeats;
+  const densityAt=bt=>ARC.n<=1?1:(ARC.i>=ARC.n-1&&bt>=totalBeats-BPB*2?0.5:0.55+0.65*ARC.i/(ARC.n-1));
   const phrases=[];
   let beat=rng()<0.6?0:(diff===1?2:1);
   const totalBeats=NB*BPB;
@@ -385,7 +428,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     const secBeats=P*BPB;
     const nextB=Math.ceil((beat+1)/secBeats)*secBeats;
     if(nextB<totalBeats&&end>=nextB-3&&end<=nextB+3){end=nextB-2+(rng()<0.4?1:0);if(end-beat<2)end=beat+2}
-    if(end>totalBeats-1)end=totalBeats-1;
+    end=Math.min(end,beat+phraseCap-1,totalBeats-1);
     if(end<=beat)break;
     phrases.push({s:beat,e:end});
     let g=sampleQuart(rng,gapQ,diff===1?2:1,6);
@@ -400,27 +443,22 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   /* 마지막 프레이즈는 마지막 마디 1박에서 길게 끝나도록 */
   if(phrases.length){
     const lp=phrases[phrases.length-1];
-    lp.e=Math.max(lp.s+1,totalBeats-4);lp.final=true;
-    if(lp.e-lp.s>capBeats+4){phrases.push({s:lp.e-Math.min(capBeats,6),e:lp.e,final:true});lp.e=lp.e-Math.min(capBeats,6)-2;lp.final=false;if(lp.e<=lp.s)phrases.splice(phrases.length-2,1)}
+    lp.e=Math.max(lp.s+1,totalBeats-BPB);lp.final=true;
+    if(lp.e-lp.s>=phraseCap){
+      const end=lp.e,start=Math.max(lp.s,end-phraseCap+1);
+      lp.e=start-3;lp.final=false;
+      if(lp.e<=lp.s)phrases.pop();
+      phrases.push({s:start,e:end,final:true});
+    }
   }
 
-  /* v0.27 프레이즈 리듬 템플릿 — 엇박 진입·당김·중간 쉼·긴 종지음 같은 프레이즈 단위 윤곽을 통째로 쓴다(확률 55%, 난이도 2+) */
-  const RHY_TPL=[
-   ['Q','E','E','Q','Q','E','E','H'],
-   ['Uh','E','E','Q','E','E','H'],
-   ['E','E','Q','Ur','E','E','Q','H'],
-   ['Q','T','E','E','Q','H'],
-   ['E','E','E','E','Q','Q','H'],
-   ['Q','Q','E','E','E','E','H'],
-   ['Uh','Q','E','E','Q','E','E','H'],
-   ['Q','E','E','Q','R','R','E','E','Q','H'],
-   ['E','Q','Q','H','R','E','E','Q','H'],
-   ['Q','E','Ur','E','E','Q','Q','H']];
+  /* 직접 작성한 템플릿과 실측 마르코프 전이는 별개 경로로 유지한다. */
   /* ── ③ 리듬 생성(박 단위 마르코프 + 프레이즈 템플릿) ── */
   const RH=PF?PF.rhy:null;
   const transRow=(bp,prev)=>{
     if(!RH)return {Q:1,E:2,H:0.6,R:0.4,Uh:0.6,Ur:0.4,T:0.2};
-    const row=RH[String(bp)][prev]||RH[String(bp)]['E'],o={};
+    const rows=RH[String(rhythmBeatRow(bp))]||RH['1'];
+    const row=rows[prev]||rows.E,o={};
     TOK.forEach((t,i)=>{const k=t==='Tr'?'T':t;o[k]=(o[k]||0)+row[i]*(t==='Tr'?0.5:1)});
     return o;
   };
@@ -428,19 +466,22 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   let motif=null;
   phrases.forEach((ph,pi)=>{
     const toks=[];
-    const secIdx=Math.floor(ph.s/(P*4)),role=roles[secIdx]||'statement';
-    const recall=motif&&role==='answer'&&ph.s%(P*4)<4&&rng()<0.65;
+    const secIdx=sectionIndex(ph.s*6,P,BPB),role=roles[secIdx]||'statement';
+    const recall=motif&&role==='answer'&&ph.s%(P*BPB)<BPB&&rng()<0.65;
     /* v0.27 프레이즈 리듬 템플릿 선택 */
     let tpl=null;
     const need=ph.e-ph.s+1;
     if(diff>=2&&!recall&&need>=4&&rng()<0.55){
-      const cs=RHY_TPL.filter(t2=>t2.length>=need);
-      if(cs.length){tpl=cs[Math.floor(rng()*cs.length)].slice(0,need);tag(Math.floor(ph.s/4),'리듬 템플릿')}
+      tpl=fitRhythmTemplate(RHY_TPL[Math.floor(rng()*RHY_TPL.length)],need,diff,FP,rng,densityAt(ph.s));
+      tag(Math.floor(ph.s/BPB),'리듬 템플릿');
     }
     let prev='R';
     for(let bt=ph.s;bt<=ph.e;bt++){
-      const bp=(bt%4)+1,isFirst=bt===ph.s,isLast=bt===ph.e;
-      if(recall&&bt-ph.s<motif.toks.length){toks.push(motif.toks[bt-ph.s]);prev=toks[toks.length-1];continue}
+      const bp=(bt%BPB)+1,isFirst=bt===ph.s,isLast=bt===ph.e;
+      if(recall&&bt-ph.s<motif.toks.length){
+        const k=rhythmToken(motif.toks[bt-ph.s],prev,isFirst,diff,FP,rng,densityAt(bt));
+        toks.push(k);prev=k;continue;
+      }
       let k;
       if(tpl){k=tpl[bt-ph.s]||'Q'}
       else{
@@ -449,7 +490,8 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       for(const k2 in row){
         if(!al[k2])continue;
         let w=row[k2];
-        if(k2==='T')w*=FP.T;else if(k2==='E')w*=FP.E;else if(k2==='Q'||k2==='H')w*=FP.QH;
+        const density=densityAt(bt);
+        if(k2==='T')w*=FP.T*density*density;else if(k2==='E')w*=FP.E*density*density;else if(k2==='Q'||k2==='H')w*=FP.QH/density;
         if(isFirst&&!NOTE_TOK[k2])continue;
         if(isFirst&&k2==='Uh')continue;
         if(!isFirst&&k2==='R')w*=0.25;
@@ -468,7 +510,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       toks.push(k);prev=k;
     }
     if(!motif&&ph.e-ph.s>=3)motif={toks:toks.slice(0,Math.min(6,toks.length)),pi};
-    if(recall){ph.recall=true;tag(Math.floor(ph.s/4),'모티프 회상(리듬)')}
+    if(recall){ph.recall=true;tag(Math.floor(ph.s/BPB),'모티프 회상(리듬)')}
     /* 토큰 → 음 이벤트 */
     const phEv=[];
     toks.forEach((k,j)=>{
@@ -489,7 +531,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       le.d+=ext;
     }
     phEv.forEach((e,k)=>{e.ph=pi;e.strong=e.t%6===0;e.first=k===0;e.last=k===phEv.length-1;e.midi=null;events.push(e)});
-    if(phEv[0].t%6!==0)tag(Math.floor(phEv[0].t/24),'픽업 진입');
+    if(phEv[0].t%6!==0)tag(Math.floor(phEv[0].t/TPB),'픽업 진입');
   });
   /* 겹침 제거 */
   events.sort((a,b)=>a.t-b.t);
@@ -541,7 +583,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
 
   const phDev=phrases.map(ph=>ph.quote?'quote':(topic==='auto'?null:topic));
   /* v0.23 활용 스케일 — 프레이즈마다 변형(기본/리디안♭7·리디안/얼터드·블루노트/하모닉마이너5·멜로딕)을 시드로 고른다 */
-  const phVar=phrases.map(()=>topic==='dom'?(songType==='modal'?0:Math.floor(rng()*4)):0);
+  const phVar=phrases.map(()=>topic==='dom'?Math.floor(rng()*4):0);
   const clsOf=seg=>TYPE_CLS[seg.type]||'dom';
   const matScaleOf=(ph,seg)=>{const L=SCALE_VARIANTS[clsOf(seg)]||SCALE_VARIANTS.dom;return L[Math.min(phVar[ph],L.length-1)]};
   const matName=(ph,seg)=>{const L=VARIANT_NAME[clsOf(seg)]||[];return L[Math.min(phVar[ph],L.length-1)]||'변형 스케일'};
@@ -575,6 +617,15 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   let prevM=null,prev2M=null,lastDir=-1;
   const contour={};
 
+  const arcOffset=t=>{
+    if(ARC.n<=1)return 0;
+    if(ARC.i>=ARC.n-1&&t>=TOT-BPB*12)return -6;
+    return -3+9*ARC.i/Math.max(1,ARC.n-1);
+  };
+  const pitchGoal=t=>(contour.goal?contour.goal(t):centerAt(t))+arcOffset(t);
+  /* 앞 코드의 7음 → 새 코드의 3음 반음 해결(가능한 음역/도약 안에서만). */
+  const resolvesGuide=(seg,m,ref,from)=>ref!==null&&from&&from!==seg&&
+    [10,11].includes(mod12(ref-from.root))&&[3,4].includes(mod12(m-seg.root))&&Math.abs(m-ref)===1;
   function pitchCands(i,e,seg,mode){
     const out=[];
     for(let m=LO;m<=HI;m++){
@@ -609,13 +660,13 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         if(dev==='ct'&&!heavy&&!ct)w*=0.3;
         if(dev==='chrom'&&sc&&!ct)w*=0.6;
       }
-if(songType==='blues'){const kr=mod12(m-keyPc);
+      if(songType==='blues'){const kr=mod12(m-keyPc);
         if(!heavy&&(kr===3||kr===6||kr===10))w*=2.6;          /* 약박 블루노트(b3·b5·b7) 강조 */
         else if(heavy&&(kr===3||kr===6||kr===10))w*=0.55;}    /* 강박에도 블루노트 허용(억제 완화) */
       if(songType==='modal'){const pr=PENTA[seg.cls]||PENTA.dom;
         if(pr.includes(rel)&&!heavy)w*=1.6;                   /* 모달: 펜타토닉 중심 */
         if(!sc&&!ct)w*=0.4;}
-      if(songType==='rhythm'&&ct)w*=(roles[e.ph]==='contrast'?1.7:1.2);  /* 브리지(contrast)=도미넌트 순환 코드톤 주도 */
+      if(songType==='rhythm'&&ct)w*=(roles[sectionIndex(e.t,P,BPB)]==='contrast'?1.7:1.2);  /* 브리지(contrast)=도미넌트 순환 코드톤 주도 */
       w*=groupFit(m,e.t);
       if(prevM!==null){
         const d=m-prevM;
@@ -631,25 +682,25 @@ if(songType==='blues'){const kr=mod12(m-keyPc);
         if(s2!==seg&&!isMain(s2,m))continue;
       }
       /* 음형 목표(프레이즈 아치/하행) */
-let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선: 음역이 코러스마다 올라갔다 */
-      if(ARC.n>1&&ARC.i>=ARC.n-1&&phrases[e.ph]&&phrases[e.ph].final)arcOff=-6;  /* 마지막 프레이즈에서 이완 */
-      const g=contour.goal?contour.goal(e.t)+arcOff:centerAt(e.t)+arcOff;
+      const g=pitchGoal(e.t);
+      if(dev==='gt'&&i>0&&resolvesGuide(seg,m,prevM,segs[segAt(events[i-1].t)]))w*=12;
       const dg=m-g;w*=Math.exp(-(dg*dg)/(2*(diff===1?4.5:6)*(diff===1?4.5:6)));
       if(mode==='end'){if(!ct&&!(tn&&seg.cls!=='domalt'))continue;w*=(rel===0||isGuide(seg,m)||rel===7)?1.5:1}
       if(w>0)out.push({v:m,w});
     }
     return out;
   }
-  function chooseTarget(seg,t,ref){
+  function chooseTarget(seg,t,ref,ph,from){
     const c=[];
     for(let m=LO;m<=HI;m++){
-      if(!allow(m,t)||!isCT(seg,m)&&!(diff===3&&isTens(seg,m)&&seg.cls==='domalt'))continue;
+      if(!allow(m,t)||!matOK(seg,m,ph)||!isCT(seg,m)&&!(diff===3&&isTens(seg,m)&&seg.cls==='domalt'))continue;
       const d=ref===null?0:m-ref;
       if(Math.abs(d)>Math.min(MAXLEAP,diff===1?5:6))continue;
       let w=pcW(seg,mod12(m-seg.root),true)*groupFit(m,t);
       if(isGuide(seg,m))w*=3.2;
       if(Math.abs(d)===1)w*=2.6;else if(Math.abs(d)===2)w*=1.8;else if(d===0)w*=diff===1?0.35:0.15;
-      const g=contour.goal?contour.goal(t):centerAt(t);w*=Math.exp(-((m-g)*(m-g))/72);
+      if(phDev[ph]==='gt'&&resolvesGuide(seg,m,ref,from))w*=12;
+      const g=pitchGoal(t);w*=Math.exp(-((m-g)*(m-g))/72);
       c.push({v:m,w});
     }
     return c.length?pickW(rng,c):null;
@@ -711,7 +762,7 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
     }
     if(j<0||forced.has(j))return;
     const seg2=segs[segAt(events[j].t)];
-    const T=chooseTarget(seg2,events[j].t,prevM);
+    const T=chooseTarget(seg2,events[j].t,prevM,events[j].ph,segs[segAt(e.t)]);
     if(T===null)return;
     forced.set(j,{m:T,kind:'target'});stats.targets++;
     const gap=j-i;
@@ -742,7 +793,7 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
     /* 어프로치음이 강박·긴 음 자리에 오면 그 코드의 메인 음일 때만 허용 */
     for(let k=0;k<seq.length;k++){
       const ev=events[j-seq.length+k],sA=segs[segAt(ev.t)];
-      if((ev.strong||ev.d>=6)&&!isMain(sA,seq[k]))return;
+      if(!matOK(sA,seq[k],ev.ph)||((ev.strong||ev.d>=6)&&!isMain(sA,seq[k])))return;
     }
     const startIdx=j-seq.length;
     let ref=startIdx-1===i?prevM:null;
@@ -764,7 +815,7 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
     if(e.ph!==curPh){ /* 새 프레이즈: 음형 목표 설정 */
       curPh=e.ph;
       const ph=phrases[e.ph],t0=ph.s*6,t1=(ph.e+1)*6;
-      const c=centerAt(t0),span=inst==='free'||!useGroups?7:4;
+      const c=centerAt(t0),span=ARC.n>1?3:(inst==='free'||!useGroups?7:4);
       const shape=pickW(rng,[{v:'desc',w:4},{v:'arch',w:3},{v:'asc',w:1.2},{v:'valley',w:1}]);
       const hi=c+span,lo=c-span;
       contour.goal=t=>{
@@ -775,14 +826,14 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
         return hi-(hi-lo)*Math.sin(Math.PI*x);
       };
       contour.shape=shape;
-      if(ph.s%4===0||e.first){
+      if(ph.s%BPB===0||e.first){
         tag(Math.floor(e.t/TPB),'프레이즈 시작');
         const dv=phDev[e.ph];
         if(dv&&dv!=='quote')tag(Math.floor(e.t/TPB),'주제: '+(dv==='scale'?('스케일 — '+(seg.sname||'')):dv==='dom'?('활용 스케일 — '+matName(e.ph,seg)):TOPIC_LABEL[dv]));
       }
     }
     let m=null,f=forced.get(i);
-    if(f&&(f.kind==='quote'||okNote(f.m,e.t,prevM)))m=f.m;
+    if(f&&(f.kind==='quote'||(okNote(f.m,e.t,prevM)&&matOK(seg,f.m,e.ph))))m=f.m;
     else{
       if(f)forced.delete(i);
       if(!e.first&&!e.last&&tryCell(i)){const f2=forced.get(i);if(okNote(f2.m,e.t,prevM))m=f2.m}
@@ -792,9 +843,9 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
         if(!c.length)c=pitchCands(i,e,seg,null);
         if(!c.length){
           const ref=prevM===null?centerAt(e.t):prevM;
-          let ct=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,prevM));
+          let ct=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>matOK(seg,x,e.ph)&&okNote(x,e.t,prevM));
           if(!ct.length){const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&matOK(seg,x,e.ph)&&okNote(x,e.t,prevM))mm.push(x);ct=mm}
-          if(!ct.length)ct=chordToneMidis(seg.root,seg.type,LO,HI); /* 최후: 한도 무시하고 가장 가까운 코드톤 */
+          if(!ct.length&&phDev[e.ph]!=='gt')ct=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>matOK(seg,x,e.ph)); /* 가이드톤 불가능 시 쉼, 제약을 깨지 않는다 */
           if(ct.length){
             const s2=segs[segAt(Math.min(TOT-1,e.t+e.d-1))];
             const ok2=s2===seg?ct:ct.filter(x=>isMain(s2,x));
@@ -824,15 +875,15 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
       if(e.quote){
         if(pv!==null&&Math.abs(e.midi-pv)>MAXLEAP&&pi>=0&&!events[pi].quote&&!(events[pi-1]&&events[pi-1].quote&&false)){
           const pe=events[pi],sg=segs[segAt(pe.t)],mm=[];
-          for(let x=LO;x<=HI;x++)if(isMain(sg,x)&&Math.abs(x-e.midi)<=MAXLEAP&&(ppv===null||Math.abs(x-ppv)<=MAXLEAP))mm.push(x);
+          for(let x=LO;x<=HI;x++)if(isMain(sg,x)&&matOK(sg,x,pe.ph)&&Math.abs(x-e.midi)<=MAXLEAP&&(ppv===null||Math.abs(x-ppv)<=MAXLEAP))mm.push(x);
           if(mm.length)pe.midi=nearest(mm,e.midi);
         }
         ppv=pv;pv=e.midi;pi=i;continue;
       }
       if(pv!==null&&Math.abs(e.midi-pv)>MAXLEAP&&!(events[pi]&&events[pi].quote&&false)){
         const seg=segs[segAt(e.t)];
-        const c=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,pv));
-        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&matOK(seg,x,e.ph)&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):pv}
+        const c=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>matOK(seg,x,e.ph)&&okNote(x,e.t,pv));
+        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&matOK(seg,x,e.ph)&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):(phDev[e.ph]==='gt'?null:pv)}
       }
       if(e.midi!==null){ppv=pv;pv=e.midi;pi=i}
     }
@@ -852,6 +903,25 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
         if(cand.length)e.midi=nearest(cand,e.midi); /* 양쪽 코드 모두 메인 음인 곳으로만 — 아니면 그대로 둔다 */
       }
       if(e.midi!==null)pv=e.midi;
+    }
+  }
+
+  /* 가이드톤 주제의 최종 불변식: 모든 생성 경로/교정 후에도 3·7음과 도약 한도 유지.
+     공통 가이드톤이 없는 코드 경계에서는 지속을 끊어 쉰다. 사용자 인용은 보존한다. */
+  if(topic==='gt'){
+    let pv=null,from=null;
+    for(const e of events){
+      const sg=segs[segAt(e.t)];
+      if(e.quote){pv=e.midi;from=sg;continue}
+      const c=[];
+      for(let x=LO;x<=HI;x++)if(isGuide(sg,x)&&okNote(x,e.t,pv))c.push(x);
+      const res=c.filter(x=>resolvesGuide(sg,x,pv,from));
+      if(res.length)e.midi=nearest(res,pv);
+      else if(e.midi===null||!c.includes(e.midi))e.midi=c.length?nearest(c,e.midi===null?(pv===null?pitchGoal(e.t):pv):e.midi):null;
+      if(e.midi!==null){
+        for(const s of segs)if(s.t0>e.t&&s.t0<e.t+e.d&&!isGuide(s,e.midi)){e.d=s.t0-e.t;break}
+        pv=e.midi;from=segs[segAt(e.t+e.d-1)];
+      }
     }
   }
 
@@ -883,7 +953,7 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
     while(t<end){
       const d=legal(t,end-t,false,TPB);
       pieces.push({t,d,midi:e.midi,tie:t+d<end&&e.midi!==null,ev:e,cont:!first});
-      if(!first&&Math.floor(t/TPB)!==Math.floor((t-1)/TPB)&&e.midi!==null)tag(Math.floor(t/24),'붙임줄 당김음');
+      if(!first&&Math.floor(t/TPB)!==Math.floor((t-1)/TPB)&&e.midi!==null)tag(Math.floor(t/TPB),'붙임줄 당김음');
       t+=d;first=false;
     }
     cursor=end;
@@ -900,10 +970,10 @@ let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선:
   }
   result.forEach((bar,b)=>{
     if(bar.notes.some(n=>n.trip))tag(b,'3연음');
-    if(inst==='wind'&&phrases.some(ph=>Math.floor(ph.e/4)===b&&!ph.final))tag(b,'호흡 쉼표');
+    if(inst==='wind'&&phrases.some(ph=>Math.floor(ph.e/BPB)===b&&!ph.final))tag(b,'호흡 쉼표');
     if(!bar.notes.some(n=>n.midi!==null))tag(b,'쉼(호흡)');
   });
-  phrases.forEach(ph=>tag(Math.floor(ph.e/4),'프레이즈 종지'));
+  phrases.forEach(ph=>tag(Math.floor(ph.e/BPB),'프레이즈 종지'));
   return {progId,keyPc,diff,style:styleId,bpb:BPB,bars:result,ts:Date.now(),harm:segs.map(s=>({bar:s.bar,t0:s.t0,label:s.label,fn:s.fn,sname:s.sname})),
     stats,feel,topic,quote:quoteInfo,form:{phrase:P,sections:sec.slice(0,nPh).split(''),licks:lickUse,phrases:phrases.length}};
 }
@@ -954,7 +1024,7 @@ function toAbc(solo,tempo,transpose,octShift){
       let tripPos=0;
       const exact={},letter={};   /* 마디 안 임시표 지속(ABC·기보 공통 규칙) */
       bar.notes.forEach((n,k)=>{
-        const ch=bar.chords[(n.t>=12&&bar.chords.length>1)?1:0];
+        const ch=bar.chords[(n.t>=Math.ceil((solo.bpb||4)/2)*6&&bar.chords.length>1)?1:0];
         const scale=CHORD_TYPES[ch.type].scale;
         if(n.t%6===0&&k>0&&!n.trip&&!(bar.notes[k-1]&&bar.notes[k-1].trip))s+=' ';
         if(n.trip&&tripPos%3===0)s+='(3';

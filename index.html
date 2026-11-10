@@ -2728,7 +2728,6 @@ $('#songSearch').addEventListener('input',e=>{
   [...songSel.querySelectorAll('option')].forEach(o=>{
     const hit=!q||o.textContent.toLowerCase().includes(q);o.hidden=!hit;if(hit)vis++;
   });
-  [...songSel.querySelectorAll('optgroup')].forEach(og=>{og.hidden=![...og.children].some(o=>!o.hidden)});
   $('#searchCount').textContent=q?vis+'곡 일치':'';
   if(q){const f=[...songSel.querySelectorAll('option')].find(o=>!o.hidden);if(f&&f.value!==cur.selProg){f.selected=true;songSel.onchange()}}
 });

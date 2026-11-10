@@ -26,7 +26,8 @@ const SAMPLE_SETS={
   alto:{font:'MusyngKite',inst:'alto_sax',lo:52,hi:88},
   trumpet:{font:'MusyngKite',inst:'trumpet',lo:52,hi:88},
   flute:{font:'FluidR3_GM',inst:'flute',lo:58,hi:96},
-  vibes:{font:'FluidR3_GM',inst:'vibraphone',lo:52,hi:88}
+  vibes:{font:'FluidR3_GM',inst:'vibraphone',lo:52,hi:88},
+  clarinet:{font:'MusyngKite',inst:'clarinet',lo:48,hi:86}
 };
 const SAMPLE_NAMES=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const SAMPLE_CACHE={};   /* key → Promise<{midi:AudioBuffer-raw ArrayBuffer}> */
@@ -68,7 +69,7 @@ function playSample(ac,out,bank,when,dur,midi,vol,rel){
 /* 반주 스타일별 음원 구성 */
 const FEEL_SOUND={swing:{comp:'piano',bass:'bass'},ballad:{comp:'piano',bass:'bass'},bossa:{comp:'nylon',bass:'bass'},
   latin:{comp:'piano',bass:'bass'},shuffle:{comp:'piano',bass:'bass'},funk:{comp:'epiano',bass:'ebass'}};
-const LEAD_SOUND={tenor:'tenor',alto:'alto',trumpet:'trumpet',flute:'flute',vibes:'vibes'};
+const LEAD_SOUND={tenor:'tenor',alto:'alto',trumpet:'trumpet',flute:'flute',vibes:'vibes',clarinet:'clarinet'};
 function feelSwing(feel,bpm,style){return (feel==='bossa'||feel==='latin'||feel==='funk')?0.5:(feel==='ballad'?Math.min(0.6,swingRatio(bpm,style)):(feel==='shuffle'?0.66:swingRatio(bpm,style)))}
 function tickToBeat(t,sw){const beat=Math.floor(t/6),r=t%6;const fr={0:0,2:1/3,3:sw,4:2/3,1:1/6,5:5/6}[r];return beat+fr}
 function buildAudioEvents(solo,bpm,sw){
@@ -173,7 +174,7 @@ function voicingFor(ch,prevV){
 async function playAllInnerAsync(){
   const feel=(typeof currentFeel==='function')?currentFeel():'swing';
   const snd=FEEL_SOUND[feel]||FEEL_SOUND.swing;
-  const useSamples=cur.sound==='sample'&&typeof fetch==='function';
+  const useSamples=typeof fetch==='function';   /* v0.22: 항상 실제 악기 샘플(실패 시에만 신스 대체) */
   const ac=new (window.AudioContext||window.webkitAudioContext)();
   if(ac.resume)ac.resume();
   const banks={};
@@ -206,10 +207,10 @@ function playAllInner(acIn,banksIn,feelIn){
   cur.audioFeel=feel;cur.audioBanks=Object.keys(banks);
   if(ac.resume)ac.resume();  /* 자동재생 정책: suspended 해제 */
   /* v0.21 출력 단: 헤드룸(0.5) → 컴프레서(빠른 어택·높은 비율, 리미터 역할) → 출력. 포화 왜곡 없이 0dBFS 아래 유지 */
-  const master=ac.createGain();master.gain.value=0.5;
+  const master=ac.createGain();master.gain.value=0.62;   /* v0.22: 처음 레벨 올림(피드백) */
   const comp=ac.createDynamicsCompressor();
-  try{comp.threshold.value=-10;comp.knee.value=4;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.15}catch(e){}
-  const post=ac.createGain();post.gain.value=Object.keys(banks).length?1.35:0.62;   /* 신스는 원래 레벨이 커서 낮춘다 */
+  try{comp.threshold.value=-8;comp.knee.value=4;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.15}catch(e){}
+  const post=ac.createGain();post.gain.value=Object.keys(banks).length?1.32:0.62;   /* 신스는 원래 레벨이 커서 낮춘다 */
   master.connect(comp);comp.connect(post);post.connect(ac.destination);
   const rb=ac.createGain();
   const bvRaw=+$('#backvol').value;const bv=Number.isFinite(bvRaw)?bvRaw:90;   /* 0%도 0%로 — ||90 함정 제거 */

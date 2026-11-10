@@ -42,6 +42,45 @@ function autoFeel(id){
   if(c==='펑키'||c==='팝')return 'funk';
   return 'swing';
 }
+/* v0.22 연습 주제 — 한 프레이즈(기본: 코러스 전체)를 한 가지 소재로만 연주하는 학습 모드.
+   코드톤=코드톤만 · 스케일=코드별 모드 스케일(도리안·믹솔리디안 등)만 · 크로매틱=반음 접근 강조 · 얼터드=도미넌트는 얼터드 스케일 */
+const TOPIC_LABEL={ct:'코드톤',scale:'스케일',chrom:'크로매틱',alt:'얼터드'};
+const ALT_SCALE=[0,1,3,4,6,8,10];   /* 얼터드 도미넌트 스케일: 1 b9 #9 3 b5 #5 b7 */
+/* v0.22 앱 작성 테마 — 원곡 멜로디가 아닌, 앱이 코드 진행에서 새로 만드는 가이드 멜로디(코드톤만).
+   곡 id로 시드를 고정해 같은 곡이면 항상 같은 테마. 조 변환 시 함께 이조된다 */
+const THEME_CACHE={};
+function composeTheme(progId,keyPc){
+  const ck=progId+'|'+keyPc;
+  if(THEME_CACHE[ck])return THEME_CACHE[ck];
+  const prog=SONGDB[progId],bars=barChords(prog,keyPc),BPB=prog.bpb||4,TPB=BPB*6;
+  const n=Math.min(4,bars.length);
+  let h=0;for(const ch of progId)h=(h*31+ch.charCodeAt(0))>>>0;
+  const rng=mulberry32(h+7);
+  const RHY4=[[6,6,6,6],[6,3,3,6,6],[6,6,12],[12,6,6],[3,3,6,6,6]];
+  const RHY3=[[6,6,6],[9,9],[6,12]];
+  const notes=[];let prev=null,t=0;
+  for(let b=0;b<n;b++){
+    const c=bars[b][0],iv=CHORD_TYPES[c.type].iv;
+    const rhy=(BPB===3?RHY3:RHY4)[Math.floor(rng()*(BPB===3?RHY3:RHY4).length)];
+    for(const d0 of rhy){
+      if(t>=n*TPB)break;
+      const d=Math.min(d0,n*TPB-t);
+      const cands=[];for(let m=62;m<=79;m++)if(iv.includes(mod12(m-c.root)))cands.push(m);
+      if(!cands.length)continue;
+      let m;
+      if(prev===null)m=cands[Math.floor(cands.length/2)];
+      else{
+        const step=[1,2,-1,-2,3,-3][Math.floor(rng()*6)];
+        m=nearest(cands,prev+step);
+        if(m===prev&&cands.length>1)m=nearest(cands.filter(x=>x!==prev),prev);
+      }
+      notes.push({t,d,midi:m});prev=m;t+=d;
+    }
+  }
+  const th={notes,bar:0,bars:n};
+  THEME_CACHE[ck]=th;return th;
+}
+
 /* 솔로 성격: heavyCT=강박·긴 음에서 코드톤 외 메인 음 감점, ctW=약박 코드톤 가중, chrom=크로매틱 가중,
    T/E/QH=리듬 토큰 가중(3연음·8분·4분/2분) — 스트레이트 계열은 3연음을 거의 쓰지 않는다 */
 const FEEL_PROFILE={
@@ -254,6 +293,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   const SD=(typeof STYLE_DATA!=='undefined')?STYLE_DATA:null;
   const styleId=(opts.style&&SD&&SD.profiles[opts.style])?opts.style:'all';
   const PF=SD?SD.profiles[styleId]:null;
+  const topic=(opts.topic&&TOPIC_LABEL[opts.topic])?opts.topic:'auto';
   const feel=FEEL_PROFILE[opts.feel]?opts.feel:autoFeel(progId);
   const FP=Object.assign({},FEEL_PROFILE[feel]);
   {const sp=(typeof SONGDB!=='undefined')?SONGDB[progId]:null;
@@ -446,9 +486,11 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       events.sort((a,b)=>a.t-b.t);
       for(let i=0;i<events.length-1;i++)if(!events[i].quote&&events[i].t+events[i].d>events[i+1].t)events[i].d=Math.max(1,events[i+1].t-events[i].t);
       quoteInfo={bar:qs/TPB,bars:Math.ceil((qe-qs)/TPB),notes:notesQ.length};
-      for(let b=qs/TPB;b<Math.ceil(qe/TPB);b++)tag(b,'헤드 인용');
+      for(let b=qs/TPB;b<Math.ceil(qe/TPB);b++)tag(b,'테마 인용');
     }
   }
+
+  const phDev=phrases.map(ph=>ph.quote?'quote':(topic==='auto'?null:topic));
 
   /* ── ②⑤ 음 선택 ── */
   const ivP=PF?PF.iv:null;
@@ -477,6 +519,10 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(!allow(m,e.t))continue;
       const rel=mod12(m-seg.root);
       const ct=isCT(seg,m),sc=inScale(seg,m),tn=isTens(seg,m);
+      const dev=phDev[e.ph];
+      if(dev==='scale'&&!sc)continue;
+      if(dev==='ct'&&!ct)continue;
+      if(dev==='alt'&&seg.cls==='dom'&&!ct&&!ALT_SCALE.includes(rel))continue;
       let w;
       const mn=isMain(seg,m);
       const heavy=e.strong||e.d>=6;   /* 강박 또는 1박 이상 지속 = 마디의 '메인 음' */
@@ -498,7 +544,9 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(diff>=2){
         if(heavy&&!ct)w*=FP.heavyCT;          /* 장르별: 강박·긴 음은 코드톤으로 */
         if(!heavy&&ct)w*=FP.ctW;
-        if(!sc&&!ct)w*=FP.chrom;
+        if(!sc&&!ct)w*=FP.chrom*(dev==='chrom'?5:1);
+        if(dev==='ct'&&!heavy&&!ct)w*=0.3;
+        if(dev==='chrom'&&sc&&!ct)w*=0.6;
       }
       w*=groupFit(m,e.t);
       if(prevM!==null){
@@ -541,6 +589,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   function tryCell(i){
     if(!useLicks||diff<2||!SD)return false;
     const e=events[i];
+    if(phDev[e.ph])return false;
     if(e.trip||e.t%6!==0)return false;
     if(rng()>Math.min(0.75,0.45+cellRate))return false;
     const run=[0,1,2,3].map(k=>events[i+k]);
@@ -584,7 +633,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   }
   /* 다음 코드 다운비트 타깃 + 어프로치 역산 */
   function planApproach(i){
-    const e=events[i];
+    const e=events[i];const dev=phDev[e.ph];
     let j=-1;
     for(let k=i+1;k<=i+3&&k<events.length;k++){
       if(events[k].ph!==e.ph)break;
@@ -601,9 +650,11 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     const opts=[];
     if(diff>=2&&gap>=2&&!forced.has(j-1)&&!ap1.trip){
       opts.push({v:'chrB',w:1.4*FP.chrom},{v:'chrA',w:(diff===3?0.9:0.3)*FP.chrom},{v:'stepA',w:1.2},{v:'stepB',w:0.8});
-      if(diff===3&&gap>=3&&!forced.has(j-2)&&!ap2.trip&&ap2.ph===e.ph)opts.push({v:'enc',w:1.6},{v:'encC',w:0.8*FP.chrom});
+      if(diff===3&&gap>=3&&!forced.has(j-2)&&!ap2.trip&&ap2.ph===e.ph)opts.push({v:'enc',w:1.6*(dev==='chrom'?2:1)},{v:'encC',w:0.8*FP.chrom*(dev==='chrom'?2:1)});
       if(diff===2&&gap>=3&&!forced.has(j-2)&&ap2.ph===e.ph)opts.push({v:'enc',w:0.6});
     }
+    if(dev==='scale'||dev==='ct')for(let k=opts.length-1;k>=0;k--)if(opts[k].v==='chrB'||opts[k].v==='chrA')opts.splice(k,1);
+    if(dev==='ct')opts.length=0;   /* 코드톤 주제: 접근음·인클로저도 코드톤이 아니면 쓰지 않는다 */
     if(!opts.length)return;
     const kind=pickW(rng,opts);
     const scaleUp=m=>{for(let x=m+1;x<=m+3;x++)if(inScale(seg2,x)||isCT(seg2,x))return x;return m+2};
@@ -654,7 +705,11 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         return hi-(hi-lo)*Math.sin(Math.PI*x);
       };
       contour.shape=shape;
-      if(ph.s%4===0||e.first)tag(Math.floor(e.t/TPB),'프레이즈 시작');
+      if(ph.s%4===0||e.first){
+        tag(Math.floor(e.t/TPB),'프레이즈 시작');
+        const dv=phDev[e.ph];
+        if(dv&&dv!=='quote')tag(Math.floor(e.t/TPB),'주제: '+(dv==='scale'?('스케일 — '+(seg.sname||'')):TOPIC_LABEL[dv]));
+      }
     }
     let m=null,f=forced.get(i);
     if(f&&(f.kind==='quote'||okNote(f.m,e.t,prevM)))m=f.m;
@@ -668,7 +723,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         if(!c.length){
           const ref=prevM===null?centerAt(e.t):prevM;
           let ct=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,prevM));
-          if(!ct.length){const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&okNote(x,e.t,prevM))mm.push(x);ct=mm}
+          if(!ct.length){const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&(phDev[e.ph]!=='ct'||isCT(seg,x))&&okNote(x,e.t,prevM))mm.push(x);ct=mm}
           if(!ct.length)ct=chordToneMidis(seg.root,seg.type,LO,HI); /* 최후: 한도 무시하고 가장 가까운 코드톤 */
           if(ct.length){
             const s2=segs[segAt(Math.min(TOT-1,e.t+e.d-1))];
@@ -678,7 +733,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         }else m=pickW(rng,c);
       }
     }
-    if(m!==null&&diff===3&&!e.quote&&!inScale(seg,m)&&!isCT(seg,m)&&!forced.has(i)){
+    if(m!==null&&diff===3&&(!phDev[e.ph]||phDev[e.ph]==='chrom')&&!e.quote&&!inScale(seg,m)&&!isCT(seg,m)&&!forced.has(i)){
       stats.chrom++;tag(Math.floor(e.t/TPB),'크로매틱 통과음');
       const nx=events[i+1];
       if(nx&&nx.ph===e.ph&&!forced.has(i+1)&&prevM!==null){const r=m+Math.sign(m-prevM);if(okNote(r,nx.t,m)&&(!(nx.strong||nx.d>=6)||isMain(segs[segAt(nx.t)],r)))forced.set(i+1,{m:r,kind:'pass'})}
@@ -707,7 +762,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(pv!==null&&Math.abs(e.midi-pv)>MAXLEAP&&!(events[pi]&&events[pi].quote&&false)){
         const seg=segs[segAt(e.t)];
         const c=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,pv));
-        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):pv}
+        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&(phDev[e.ph]!=='ct'||isCT(seg,x))&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):pv}
       }
       if(e.midi!==null){ppv=pv;pv=e.midi;pi=i}
     }
@@ -723,7 +778,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         const cand=[];
         let nx=null;for(let j=i+1;j<events.length;j++)if(events[j].midi!==null){nx=events[j].midi;break}
         for(let x=Math.max(LO,e.midi-4);x<=Math.min(HI,e.midi+4);x++)
-          if(isMain(s2,x)&&isMain(seg,x)&&(pv===null||Math.abs(x-pv)<=MAXLEAP)&&(nx===null||Math.abs(x-nx)<=MAXLEAP))cand.push(x);
+          if(isMain(s2,x)&&isMain(seg,x)&&(phDev[e.ph]!=='ct'||(isCT(s2,x)&&isCT(seg,x)))&&(pv===null||Math.abs(x-pv)<=MAXLEAP)&&(nx===null||Math.abs(x-nx)<=MAXLEAP))cand.push(x);
         if(cand.length)e.midi=nearest(cand,e.midi); /* 양쪽 코드 모두 메인 음인 곳으로만 — 아니면 그대로 둔다 */
       }
       if(e.midi!==null)pv=e.midi;
@@ -780,7 +835,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   });
   phrases.forEach(ph=>tag(Math.floor(ph.e/4),'프레이즈 종지'));
   return {progId,keyPc,diff,style:styleId,bpb:BPB,bars:result,ts:Date.now(),harm:segs.map(s=>({bar:s.bar,t0:s.t0,label:s.label,fn:s.fn,sname:s.sname})),
-    stats,feel,quote:quoteInfo,form:{phrase:P,sections:sec.slice(0,nPh).split(''),licks:lickUse,phrases:phrases.length}};
+    stats,feel,topic,quote:quoteInfo,form:{phrase:P,sections:sec.slice(0,nPh).split(''),licks:lickUse,phrases:phrases.length}};
 }
 
 /* ── ABC 악보 코드 변환 ── */

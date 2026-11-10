@@ -1,3 +1,9 @@
+## v0.26 (2026-11-10) — 곡 리스트 알파벳 정렬 · 9곡 추가
+
+- **곡 리스트를 장르 그룹 없이 알파벳 순으로** 정렬 (검색은 그대로 동작)
+- **9곡 추가**: It Had to Be You · As Long As I Live · I've Heard That Song Before · Slow Cookin' · No Moon at All · Vem Vet · Midnight Dejavu(Deja vu) · My Baby Just Cares for Me · I'm Gonna Sit Right Down and Write Myself a Letter (리얼북 계열 표준 코드 진행만 수록 — 원곡 멜로디 없음)
+- 총 수록 366곡 · 전수 검증: test.js 위반 0 · 신규 9곡 솔로 생성 정상
+
 ## v0.25.4 (2026-11-10) — 연습시트 연주 가능 음역·빔 정리
 
 - 연습시트 음역이 덧줄 4개까지 치솟아 연주 불가능했던 문제 — **한 옥타브(55~81 midi, 낮은 F~높은 A) 안에 압축**하고 마디 사이는 가까운 음(보이스리딩)으로 연결

@@ -3012,8 +3012,8 @@ function renderSheet(){
     pages.appendChild(pg);
     const box=pg.lastChild;
     if(typeof ABCJS!=='undefined'){ABCJS.renderAbc(box,cur.abcs[c],{responsive:'resize',paddingtop:0,paddingbottom:0,paddingleft:0,paddingright:0});colorNotes(so,box.querySelector('svg'))}
-    document.querySelectorAll('.zsel').forEach(x=>x.value=cur.noteColors||'off');
     else box.innerHTML='<div class="fallback">[오프라인 모드 · 음 이름 나열]\n'+so.bars.map(bar=>bar.notes.map(n=>n.midi===null?'쉼':n.midi).join(' ')).join('\n')+'</div>';
+    document.querySelectorAll('.zsel').forEach(x=>x.value=cur.noteColors||'off');
     if(N>1){const b=document.createElement('button');b.textContent=(c+1)+'코러스';b.onclick=()=>goPage(c);nav.appendChild(b)}
   });
   if(N>1){const h=document.createElement('span');h.className='chhint';h.textContent='← 좌우로 스크롤해 다음 코러스 →';nav.appendChild(h)}

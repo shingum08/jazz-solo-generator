@@ -653,7 +653,7 @@ body.fslock{overflow:hidden}
     <div class="tb"><label>코러스</label><select id="chorusSel"><option value="1">1코러스</option><option value="2" selected>2코러스</option><option value="3">3코러스</option><option value="4">4코러스</option></select></div>
     <div class="tb"><label>난이도</label><select id="diffSel"><option value="1">1 · 입문</option><option value="2" selected>2 · 중급</option><option value="3">3 · 심화</option></select></div>
     <div class="tb"><label>연습 주제</label><select id="topicSel"><option value="auto" selected>자동 (다양하게)</option><option value="ct">코드톤만</option><option value="penta">펜타토닉</option><option value="scale">기본 스케일</option><option value="dom">활용 스케일 (리디안♭7·얼터드 등)</option></select></div>
-    <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 저장</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
+    <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 목록 저장</button><button class="btn ghost" id="btnExport" disabled>⬇ PNG 저장</button><button class="btn ghost" id="btnShare" disabled>📤 공유·메일</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
   </div>
   <details class="adv" id="advPanel">
     <summary><span class="chev">▶</span>⚙ 세부 설정<span class="advsub">반주 스타일 · 악기 소리 · 테마 인용 · 반주 음량 — 눌러서 펼치기</span></summary>
@@ -1465,17 +1465,13 @@ const cur={selProg:'blue-bossa',trUser:0,selDiff:2,selInst:'wind',selTrans:0,use
 /* ── 곡 선택 박스 + 검색 ── */
 const songSel=$('#songSel');
 (function(){
-  const groups={};
-  Object.entries(SONGDB).forEach(([id,s])=>{(groups[s.c]=groups[s.c]||[]).push([id,s])});
-  const order=Object.keys(GRP);
-  Object.keys(groups).sort((a,b)=>order.indexOf(a)-order.indexOf(b)).forEach(c=>{
-    const og=document.createElement('optgroup');og.label=GRP[c]||c;
-    groups[c].sort((x,y)=>(x[1].name||x[1].n||'').localeCompare(y[1].name||y[1].n||'')).forEach(([id,s])=>{
+  /* v0.26.1 곡 목록 — 장르 옵트그룹 완전 제거, 알파벳 순 단일 목록 */
+  Object.entries(SONGDB)
+    .sort((a,b)=>(a[1].name||a[1].n||'').localeCompare(b[1].name||b[1].n||''))
+    .forEach(([id,s])=>{
       const o=document.createElement('option');o.value=id;o.textContent=s.name||s.n||id;
-      if(id===cur.selProg)o.selected=true;og.appendChild(o);
+      if(id===cur.selProg)o.selected=true;songSel.appendChild(o);
     });
-    songSel.appendChild(og);
-  });
 })();
 $('#songSearch').addEventListener('input',e=>{
   const q=e.target.value.trim().toLowerCase();let vis=0;
@@ -1595,7 +1591,7 @@ function gen(newSeed){
   cur.soloBases=[cur.soloBase];
   for(let c=1;c<nCh;c++)cur.soloBases.push(generateSolo(cur.selProg,keyPc,cur.selDiff,(cur.seed+c*7919)%1000003,cur.selInst,Object.assign({quote:themeQuoteFor(c,nCh)},op)));
   cur.shift=undefined;
-  applyView();$('#btnPlay').disabled=false;$('#btnSave').disabled=false;
+  applyView();$('#btnPlay').disabled=false;$('#btnSave').disabled=false;$('#btnExport').disabled=false;$('#btnShare').disabled=false;
 }
 /* 원조 솔로 + 편집 → 사용자 조로 이동 → 악보·헤드 ABC */
 function applyView(){
@@ -1813,6 +1809,54 @@ function renderSaved(){
     d.appendChild(b);el.appendChild(d);
   });
 }
+/* v0.26.1 내보내기 — PNG 저장(PC 다운로드·휴대폰 갤러리) · 공유·메일 */
+function sheetPng(cb){
+  const svg=$('#staff svg');if(!svg){alert('먼저 악보를 생성해 주세요');return}
+  const clone=svg.cloneNode(true);
+  const bb=svg.getBBox?svg.getBBox():{x:0,y:0,width:1200,height:800};
+  const pad=40,W=Math.max(800,Math.ceil(bb.width+pad*2)),H=Math.ceil(bb.height+pad*2);
+  clone.setAttribute('viewBox',(bb.x-pad)+' '+(bb.y-pad)+' '+W+' '+H);
+  const bg=(getComputedStyle(document.body).getPropertyValue('--paper')||'#ffffff').trim();
+  const xml='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><rect width="100%" height="100%" fill="'+bg+'"/>'+new XMLSerializer().serializeToString(clone)+'</svg>';
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas'),scale=2;
+    cv.width=W*scale;cv.height=H*scale;
+    const cx=cv.getContext('2d');cx.scale(scale,scale);
+    cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+    cx.drawImage(img,0,0,W,H);
+    cb(cv);
+  };
+  img.onerror=()=>alert('악보 이미지 변환에 실패했습니다');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+}
+function dl(canvas,name){
+  canvas.toBlob(b=>{
+    const u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  },'image/png');
+}
+$('#btnExport').onclick=()=>{
+  if(!cur.solo){alert('먼저 악보를 생성해 주세요');return}
+  const fn=(SONGDB[cur.selProg].name||cur.selProg).replace(/[\\/:*?"<>|]/g,'_');
+  sheetPng(cv=>dl(cv,fn+'.png'));
+};
+$('#btnShare').onclick=()=>{
+  if(!cur.solo){alert('먼저 악보를 생성해 주세요');return}
+  const fn=(SONGDB[cur.selProg].name||cur.selProg).replace(/[\\/:*?"<>|]/g,'_');
+  sheetPng(cv=>{
+    cv.toBlob(b=>{
+      const f=new File([b],fn+'.png',{type:'image/png'});
+      const meta=(SONGDB[cur.selProg].name||'')+' · 재즈 솔로 생성기';
+      const mail='mailto:?subject='+encodeURIComponent('[재즈 솔로] '+meta)+'&body='+encodeURIComponent('재즈 솔로 생성기에서 만든 악보를 첨부합니다 — '+meta);
+      if(navigator.canShare&&navigator.canShare({files:[f]})){
+        navigator.share({files:[f],title:meta}).catch(()=>{location.href=mail});
+      }else if(confirm('이 브라우저는 이미지 공유를 지원하지 않습니다.\n메일 앱으로 보내시겠습니까? (PC에서는 PNG 저장 버튼을 이용해 주세요)')){
+        location.href=mail;
+      }
+    },'image/png');
+  });
+};
 
 /* ── 음 편집 ── */
 const NOTE_NAME=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];

@@ -25,8 +25,7 @@ RAW_SONGS.push(
 {id:'one-oclock-jump',n:"One O'Clock Jump",c:'스윙',k:10,bpm:180,f:['AAB',4],
  ch:'Bb7|Eb7|Bb7|Bb7|Eb7|Eb7|Bb7|Bb7|F7|Eb7|Bb7|F7'},
 {id:'tequila',n:'Tequila',c:'라틴',k:2,bpm:120,f:['AAB',4],
- ch:'D7|D7|D7|D7|G7|G7|D7|D7|A7|A7|D7|A7'}
-,
+ ch:'D7|D7|D7|D7|G7|G7|D7|D7|A7|A7|D7|A7'},
 /* ═══ v0.26 추가 곡 (사용자 요청 — 리얼북 계열 표준 진행) ═══ */
 {id:'it-had-to-be-you',n:"It Had to Be You",c:'스윙',k:5,bpm:130,f:['AABA',8],
  ch:'G6|Bm7b5 E7|Am7|D7|Gmaj7|Bm7b5 E7|Am7 D7|Gmaj7 Bm7b5 E7|C6|F#m7b5 B7|Em7|A7|Cm6|D7|Gmaj7 D7|G6 Bm7b5 E7'},
@@ -45,7 +44,6 @@ RAW_SONGS.push(
 {id:'my-baby-just-cares-for-me',n:'My Baby Just Cares for Me',c:'스윙',k:5,bpm:135,f:['ABAC',8],
  ch:'F6|D7|Gm7|C7|F6|D7|Gm7 C7|F6|A7|D7|Gm7|C7|F6|C7|F6|F6|F6|D7|Gm7|C7|F6|D7|Gm7 C7|F6|Bbmaj7|Bbmaj7|Am7|D7|Gm7|C7|F6|F6'},
 {id:"i-m-gonna-sit-right-down-and-write-myself-a-letter",n:"I'm Gonna Sit Right Down and Write Myself a Letter",c:'스윙',k:2,bpm:140,f:['ABAC',8],
- ch:'Fmaj7|D7|Gm7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|D7|Gm7|C7|Fmaj7|Fmaj7|Bbmaj7|G7|Cmaj7|A7|Dm7|G7|C7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|Fmaj7'}'
+ ch:'Fmaj7|D7|Gm7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|D7|Gm7|C7|Fmaj7|Fmaj7|Bbmaj7|G7|Cmaj7|A7|Dm7|G7|C7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|Fmaj7'}
 );
-RAW_SONGS.slice(-12).forEach(s=>{SONGDB[s.id]={name:s.n,c:s.c,key:s.k,bpm:s.bpm,bpb:s.m||4,form:{phrase:s.f[1],sections:s.f[0]},bars:s.ch.split('|').map(b=>b.trim().split(/\s+/).map(parseCh))}});,
-];
+RAW_SONGS.slice(-12).forEach(s=>{SONGDB[s.id]={name:s.n,c:s.c,key:s.k,bpm:s.bpm,bpb:s.m||4,form:{phrase:s.f[1],sections:s.f[0]},bars:s.ch.split('|').map(b=>b.trim().split(/\s+/).map(parseCh))}});

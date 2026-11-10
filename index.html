@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>즉흥 악보 생성기 v0.25.4 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
+<title>즉흥 악보 생성기 v0.26 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -729,8 +729,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .editpop .popbtns button:hover{border-color:var(--brass);color:var(--brass-deep)}
 .notehead-sel{fill:var(--rose)!important;stroke:var(--rose)!important}
 
-/* v0.25.4 툴바 · 드롭다운 */
-/* ── v0.25.4 코러스 페이지(가로 스크롤 · 스냅) ── */
+/* v0.26 툴바 · 드롭다운 */
+/* ── v0.26 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
 .bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
@@ -756,7 +756,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .fbbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .fbmsg{font-size:12.5px;color:var(--brass);min-height:1em;margin:4px 0 0}
 
-/* ── 모바일 대응 (v0.25.4) ── */
+/* ── 모바일 대응 (v0.26) ── */
 @media(max-width:880px){
   .toolbar{gap:8px}
   .tb{min-width:calc(50% - 6px)}
@@ -832,7 +832,7 @@ body.fslock{overflow:hidden}
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="eyebrow">Concept Prototype · v0.25.4</div>
+    <div class="eyebrow">Concept Prototype · v0.26</div>
     <h1>즉흥 악보 생성기</h1>
     <p class="sub">리얼북 필수 <b style="color:var(--brass);font-weight:500">357곡</b>의 코드 진행 위에 매번 새로운 연습용 솔로를 만듭니다. 곡 검색 · 아티스트 스타일 · 반음 단위 조 변환을 지원합니다.</p>
   </div>
@@ -918,8 +918,8 @@ body.fslock{overflow:hidden}
 
 <section class="how">
   <div class="wrap">
-    <h2>v0.25.4 엔진이 한 소절을 만드는 순서</h2>
-    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.25.4는 이 순서를 그대로 따릅니다.</p>
+    <h2>v0.26 엔진이 한 소절을 만드는 순서</h2>
+    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.26는 이 순서를 그대로 따릅니다.</p>
     <div class="layers">
       <div class="layer"><div class="n">STEP 1 · 화성 분석</div><h4>코드의 기능 읽기</h4><p>D7→Gm이면 "단조로 가는 Ⅴ" → ♭9·♭13 사용. G♭7→F면 트라이톤 대리 → 리디안 ♭7. 해결되는 maj7은 Ⅰ, Ⅳ 자리는 리디안. 같은 7th 코드라도 가는 곳에 따라 스케일이 달라집니다.</p></div>
       <div class="layer"><div class="n">STEP 2 · 호흡</div><h4>프레이즈·쉼 계획</h4><p>연주자별 실측 프레이즈 길이와 쉼 길이 분포로 호흡을 정하고, 8마디 형식 경계 직전에 종지하도록 맞춥니다. 목관은 최대 2마디마다 숨을 쉽니다.</p></div>
@@ -2681,12 +2681,32 @@ RAW_SONGS.push(
 {id:'tequila',n:'Tequila',c:'라틴',k:2,bpm:120,f:['AAB',4],
  ch:'D7|D7|D7|D7|G7|G7|D7|D7|A7|A7|D7|A7'}
 );
-RAW_SONGS.slice(-12).forEach(s=>{SONGDB[s.id]={name:s.n,c:s.c,key:s.k,bpm:s.bpm,bpb:s.m||4,form:{phrase:s.f[1],sections:s.f[0]},bars:s.ch.split('|').map(b=>b.trim().split(/\s+/).map(parseCh))}});
+RAW_SONGS.slice(-12).forEach(s=>{SONGDB[s.id]={name:s.n,c:s.c,key:s.k,bpm:s.bpm,bpb:s.m||4,form:{phrase:s.f[1],sections:s.f[0]},bars:s.ch.split('|').map(b=>b.trim().split(/\s+/).map(parseCh))}});,
+/* ═══ v0.26 추가 곡 (사용자 요청 — 리얼북 계열 표준 진행) ═══ */
+{id:'it-had-to-be-you',n:"It Had to Be You",c:'스윙',k:5,bpm:130,f:['AABA',8],
+ ch:'G6|Bm7b5 E7|Am7|D7|Gmaj7|Bm7b5 E7|Am7 D7|Gmaj7 Bm7b5 E7|C6|F#m7b5 B7|Em7|A7|Cm6|D7|Gmaj7 D7|G6 Bm7b5 E7'},
+{id:'as-long-as-i-live',n:'As Long As I Live',c:'스윙',k:9,bpm:150,f:['AABA',8],
+ ch:'Am7b5 D7b9|Gm6|Am7b5 D7b9|Gm6|Bm7b5 E7b9|Am7b5 D7b9|Gm6|D7b9|Cm7 F7|Bbmaj7|Cm7 F7|Bbmaj7|Am7b5 D7b9|Gm6|Am7b5 D7b9|Gm6'},
+{id:"i-ve-heard-that-song-before",n:"I've Heard That Song Before",c:'스윙',k:5,bpm:130,f:['AABA',8],
+ ch:'Fmaj7|D7|Gm7|C7|Fmaj7|D7|Gm7|C7|Fmaj7|Fmaj7|D7|D7|Gm7|Gm7|C7|C7|Fmaj7|D7|Gm7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|D7|Gm7 C7|Fmaj7|Gm7 C7|Fmaj7'},
+{id:'slow-cookin',n:"Slow Cookin'",c:'블루스',k:2,bpm:100,f:['AAB',4],
+ ch:'D7|G7|D7|D7|G7|G7|D7|D7|A7|G7|D7|D7|D7|G7|D7 A7|D7'},
+{id:'no-moon-at-all',n:'No Moon at All',c:'발라드',k:2,bpm:80,f:['ABAC',8],
+ ch:'Dm7b5|G7b9|Cm7|Cm7|Dm7b5|G7b9|Cm7|Fm7 Bb7|Ebmaj7|Dm7b5 G7b9|Cm7|A7|Dm7b5|G7b9|Cm7|Cm7|Ab7|G7b9|Cm7|Cm7|Dm7b5|G7b9|Cm7|Fm7 Bb7|Ebmaj7|Dm7b5 G7b9|Cm7|A7|Dm7b5|G7b9|Cm7|Cm7'},
+{id:'vem-vet',n:'Vem Vet',c:'발라드',k:0,bpm:85,f:['ABAC',8],
+ ch:'Cmaj7|B7|Em7|A7|Dm7|G7|Cmaj7|Cmaj7|Cmaj7|B7|Em7|A7|Dm7|G7|Cmaj7|Cmaj7|Dm7|Dm7|G7|G7|Cmaj7|A7|Dm7|G7|Cmaj7|B7|Em7|A7|Dm7|G7|Cmaj7|Cmaj7'},
+{id:'midnight-dejavu',n:'Midnight Dejavu (Déjà vu)',c:'발라드',k:2,bpm:90,f:['AB',8],
+ ch:'Dm7|G7|Cmaj7|Am7|Dm7|G7|Cmaj7|A7|Dm7|G7|Cmaj7|Am7|Dm7|G7|Cmaj7|Cmaj7'},
+{id:'my-baby-just-cares-for-me',n:'My Baby Just Cares for Me',c:'스윙',k:5,bpm:135,f:['ABAC',8],
+ ch:'F6|D7|Gm7|C7|F6|D7|Gm7 C7|F6|A7|D7|Gm7|C7|F6|C7|F6|F6|F6|D7|Gm7|C7|F6|D7|Gm7 C7|F6|Bbmaj7|Bbmaj7|Am7|D7|Gm7|C7|F6|F6'},
+{id:"i-m-gonna-sit-right-down-and-write-myself-a-letter",n:"I'm Gonna Sit Right Down and Write Myself a Letter",c:'스윙',k:2,bpm:140,f:['ABAC',8],
+ ch:'Fmaj7|D7|Gm7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|D7|Gm7|C7|Fmaj7|Fmaj7|Bbmaj7|G7|Cmaj7|A7|Dm7|G7|C7|C7|Fmaj7|D7|Gm7|C7|Gm7|C7|Fmaj7|Fmaj7'}
+];
 
 </script>
 
 <script>
-/* ═══════════ UI · 재생 · 저장 (v0.25.4) ═══════════ */
+/* ═══════════ UI · 재생 · 저장 (v0.26) ═══════════ */
 'use strict';
 const $=s=>document.querySelector(s);
 const KEYNAMES=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
@@ -2846,7 +2866,7 @@ function applyView(){
   setSpelling(prog,songKeyPc(),tr);
   renderSheet();
 }
-/* v0.25.4 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
+/* v0.26 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
    각 마디가 그 코드의 연습 음형(8분음표 라인)으로 채워지는 전곡 연습시트. 무작위 솔로 대신 */
 const D_PENTA={maj:[0,2,4,7,9],min:[0,3,5,7,10],dom:[0,2,4,7,10],domalt:[0,2,4,7,10],hdim:[0,3,5,10],dim:[0,2,3,5,6,8,9,11]};
 const D_VAR={maj:[[0,2,4,5,7,9,11],[0,2,4,6,7,9,11]],min:[[0,2,3,5,7,9,10],[0,2,3,5,6,7,9,10],[0,2,3,5,7,9,11]],dom:[[0,2,4,5,7,9,10],[0,2,4,6,7,9,10],[0,1,4,5,7,8,10],[0,1,4,5,7,10]],domalt:[[0,1,4,5,7,8,10],[0,2,4,6,7,9,10],[0,1,4,5,7,10]],hdim:[[0,1,3,5,6,8,10],[0,2,3,5,6,8,10]],dim:[[0,2,3,5,6,8,9,11]]};
@@ -2921,7 +2941,7 @@ function headAbc(prog,tr){
       const bi=i+j;let lab='';
       if(bi%P===0&&secs[bi/P])lab='"^['+secs[bi/P]+']"';
       const half=b.length>1?(bpb===5?[3,2]:[Math.ceil(bpb/2),Math.floor(bpb/2)]):[bpb];
-      const exact={},letter={};   /* 마디 안 임시표 지속(v0.25.4 코드톤 음표) */
+      const exact={},letter={};   /* 마디 안 임시표 지속(v0.26 코드톤 음표) */
       let s=' '+lab;
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
@@ -3127,7 +3147,7 @@ function popAct(act){
 /* ── 피드백: 입력창 → GitHub 이슈(곡·설정 자동 첨부) 또는 내용 복사 ── */
 function fbInfo(){
   const so=songSel.selectedOptions&&songSel.selectedOptions[0]?songSel.selectedOptions[0].textContent:'-';
-  return ['버전: v0.25.4','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
+  return ['버전: v0.26','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
 }
 $('#btnFeedback').onclick=()=>{$('#fbModal').style.display='flex';$('#fbText').focus();$('#fbMsg').textContent=''};
 $('#fbClose').onclick=()=>{$('#fbModal').style.display='none'};

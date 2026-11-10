@@ -1617,7 +1617,7 @@ function updDrill(){
   const dw=$('#drillWrap');if(!dw)return;
   if(cur.view!=='drill'||!cur.soloBase){dw.style.display='none';return}
   dw.style.display='block';
-  const tr=tr+wt;
+  const tr=(cur.selTrans||0)+(cur.trUser||0);
   const seen={},cards=[];
   barChords(SONGDB[cur.selProg],songKeyPc()).forEach(bar=>bar.forEach(c=>{
     const k=c.root+':'+c.type;if(seen[k]||!CHORD_TYPES[c.type])return;seen[k]=1;

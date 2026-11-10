@@ -85,7 +85,7 @@ function composeTheme(progId,keyPc){
    T/E/QH=리듬 토큰 가중(3연음·8분·4분/2분) — 스트레이트 계열은 3연음을 거의 쓰지 않는다 */
 const FEEL_PROFILE={
   swing:  {heavyCT:1,   ctW:1,   chrom:1,    T:1,    E:1,   QH:1},
-  ballad: {heavyCT:0.15,ctW:1.8, chrom:0.45, T:0.5,  E:0.7, QH:1.35},
+  ballad: {heavyCT:0.15,ctW:1.8, chrom:0.45, T:0.5,  E:0.9, QH:1.25},
   bossa:  {heavyCT:0.2, ctW:1.5, chrom:0.5,  T:0.08, E:0.9, QH:1.2},
   latin:  {heavyCT:0.35,ctW:1.4, chrom:0.6,  T:0.08, E:1,   QH:1.1},
   shuffle:{heavyCT:0.15,ctW:1.6, chrom:0.55, T:0.7,  E:0.9, QH:1.2},
@@ -365,7 +365,8 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     phrases.push({s:beat,e:end});
     let g=sampleQuart(rng,gapQ,diff===1?2:1,6);
     if(inst==='wind')g=Math.max(g,1.2);
-    g=Math.min(g,BPB+1);   /* v0.20: 프레이즈 사이 쉼은 최대 1마디 남짓 */
+    const slow=feel==='ballad'||feel==='bossa'||feel==='latin';
+    g=Math.min(g,slow?BPB-1:BPB+1);   /* 프레이즈 사이 쉼 — 느린 계열(발라드·보사·라틴)은 더 촘촘히 */
     beat=end+1+Math.round(g);
     /* 곡 첫 박 근처로 새 섹션을 시작하도록 — 섹션 경계 1박 전(픽업)이나 경계에서 */
     const nb2=Math.ceil(beat/secBeats)*secBeats;

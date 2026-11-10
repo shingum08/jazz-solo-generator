@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>즉흥 악보 생성기 v0.26.4 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
+<title>즉흥 악보 생성기 v0.27.0 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -621,9 +621,9 @@ input[type=range]{width:100%;accent-color:var(--brass);cursor:pointer}
 .zval{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut);min-width:44px;text-align:center}
 .chpage .sheetwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .chpage .zoomed{transform-origin:0 0}
-/* v0.26.4 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
+/* v0.27.0 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
 .abcjs-notehead{fill:var(--c-scl,#2d6fb4)}
-/* v0.26.4 음이름 12색 모드 */
+/* v0.27.0 음이름 12색 모드 */
 .pc0{fill:#e6194b}.pc1{fill:#f58231}.pc2{fill:#ffe119}.pc3{fill:#bfef45}.pc4{fill:#3cb44b}.pc5{fill:#42d4f4}
 .pc6{fill:#4363d8}.pc7{fill:#911eb4}.pc8{fill:#f032e6}.pc9{fill:#9a6324}.pc10{fill:#469990}.pc11{fill:#e6c229}
 .lgoff .abcjs-notehead{fill:currentColor}
@@ -750,8 +750,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .editpop .popbtns button:hover{border-color:var(--brass);color:var(--brass-deep)}
 .notehead-sel{fill:var(--rose)!important;stroke:var(--rose)!important}
 
-/* v0.26.4 툴바 · 드롭다운 */
-/* ── v0.26.4 코러스 페이지(가로 스크롤 · 스냅) ── */
+/* v0.27.0 툴바 · 드롭다운 */
+/* ── v0.27.0 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
 .bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
@@ -777,7 +777,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .fbbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .fbmsg{font-size:12.5px;color:var(--brass);min-height:1em;margin:4px 0 0}
 
-/* ── 모바일 대응 (v0.26.4) ── */
+/* ── 모바일 대응 (v0.27.0) ── */
 @media(max-width:880px){
   .toolbar{gap:8px}
   .tb{min-width:calc(50% - 6px)}
@@ -853,7 +853,7 @@ body.fslock{overflow:hidden}
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="eyebrow">Concept Prototype · v0.26.4</div>
+    <div class="eyebrow">Concept Prototype · v0.27.0</div>
     <h1>즉흥 악보 생성기</h1>
     <p class="sub">리얼북 필수 <b style="color:var(--brass);font-weight:500">357곡</b>의 코드 진행 위에 매번 새로운 연습용 솔로를 만듭니다. 곡 검색 · 아티스트 스타일 · 반음 단위 조 변환을 지원합니다.</p>
   </div>
@@ -871,8 +871,8 @@ body.fslock{overflow:hidden}
     <div class="tb tbbpm"><label>속도 (BPM) <span class="bpmval" id="bpmVal">145 BPM</span></label><div class="bpmrow"><button type="button" class="bpmstep" data-d="-5" aria-label="5 느리게">−</button><input type="range" id="bpm" min="60" max="320" value="145" step="1"><button type="button" class="bpmstep" data-d="5" aria-label="5 빠르게">＋</button></div></div>
     <div class="tb"><label>코러스</label><select id="chorusSel"><option value="1">1코러스</option><option value="2" selected>2코러스</option><option value="3">3코러스</option><option value="4">4코러스</option><option value="6">6코러스</option><option value="8">8코러스</option><option value="10">10코러스</option><option value="12">12코러스</option></select></div>
     <div class="tb"><label>난이도</label><select id="diffSel"><option value="1">1 · 입문</option><option value="2" selected>2 · 중급</option><option value="3">3 · 심화</option></select></div>
-    <div class="tb"><label>연습 주제</label><select id="topicSel"><option value="auto" selected>자동 (다양하게)</option><option value="ct">코드톤만</option><option value="penta">펜타토닉</option><option value="scale">기본 스케일</option><option value="dom">활용 스케일 (리디안♭7·얼터드 등)</option></select></div>
-    <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 목록 저장</button><button class="btn ghost" id="btnExport" disabled>⬇ PNG 저장</button><button class="btn ghost" id="btnShare" disabled>📤 공유·메일</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
+    <div class="tb"><label>연습 주제</label><select id="topicSel"><option value="auto" selected>자동 (다양하게)</option><option value="ct">코드톤만</option><option value="penta">펜타토닉</option><option value="scale">기본 스케일</option><option value="dom">활용 스케일 (리디안♭7·얼터드 등)</option><option value="gt">가이드톤 라인 (3·7음 연결)</option></select></div>
+    <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 목록 저장</button><button class="btn ghost" id="btnExport" disabled>⬇ PNG 저장</button><button class="btn ghost" id="btnXml" disabled>⬇ MusicXML</button><button class="btn ghost" id="btnShare" disabled>📤 공유·메일</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
   </div>
   <details class="adv" id="advPanel">
     <summary><span class="chev">▶</span>⚙ 세부 설정<span class="advsub">반주 스타일 · 악기 소리 · 테마 인용 · 반주 음량 — 눌러서 펼치기</span></summary>
@@ -939,8 +939,8 @@ body.fslock{overflow:hidden}
 
 <section class="how">
   <div class="wrap">
-    <h2>v0.26.4 엔진이 한 소절을 만드는 순서</h2>
-    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.26.4는 이 순서를 그대로 따릅니다.</p>
+    <h2>v0.27.0 엔진이 한 소절을 만드는 순서</h2>
+    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.27.0는 이 순서를 그대로 따릅니다.</p>
     <div class="layers">
       <div class="layer"><div class="n">STEP 1 · 화성 분석</div><h4>코드의 기능 읽기</h4><p>D7→Gm이면 "단조로 가는 Ⅴ" → ♭9·♭13 사용. G♭7→F면 트라이톤 대리 → 리디안 ♭7. 해결되는 maj7은 Ⅰ, Ⅳ 자리는 리디안. 같은 7th 코드라도 가는 곳에 따라 스케일이 달라집니다.</p></div>
       <div class="layer"><div class="n">STEP 2 · 호흡</div><h4>프레이즈·쉼 계획</h4><p>연주자별 실측 프레이즈 길이와 쉼 길이 분포로 호흡을 정하고, 8마디 형식 경계 직전에 종지하도록 맞춥니다. 목관은 최대 2마디마다 숨을 쉽니다.</p></div>
@@ -1011,7 +1011,7 @@ function autoFeel(id){
 }
 /* v0.22 연습 주제 — 한 프레이즈(기본: 코러스 전체)를 한 가지 소재로만 연주하는 학습 모드.
    코드톤=코드톤만 · 스케일=코드별 모드 스케일(도리안·믹솔리디안 등)만 · 크로매틱=반음 접근 강조 · 얼터드=도미넌트는 얼터드 스케일 */
-const TOPIC_LABEL={ct:'코드톤',penta:'펜타토닉',scale:'스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드'};
+const TOPIC_LABEL={ct:'코드톤',penta:'펜타토닉',scale:'스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드',gt:'가이드톤 라인'};
 const ALT_SCALE=[0,1,3,4,6,8,10];   /* 얼터드 도미넌트 스케일: 1 b9 #9 3 b5 #5 b7 */
 /* v0.23 연습 소재 확장 — 펜타토닉(코드 성질별) · 활용 스케일(프레이즈마다 변형 선택) */
 const PENTA={maj:[0,2,4,7,9],min:[0,3,5,7,10],dom:[0,2,4,7,10],domalt:[0,2,4,7,10],hdim:[0,3,5,10],dim:[0,2,3,5,6,8,9,11]};
@@ -1275,11 +1275,25 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   const FP=Object.assign({},FEEL_PROFILE[feel]);
   {const sp=(typeof SONGDB!=='undefined')?SONGDB[progId]:null;
    if(sp&&(sp.c==='비밥'||sp.c==='리듬앤블루스')){FP.heavyCT=Math.min(FP.heavyCT,0.2);FP.ctW=Math.max(FP.ctW,1.5);FP.chrom=Math.min(FP.chrom,0.6)}}
+
   const RG={brass:[59,82],wind:[59,82],free:[52,86]}[inst];
   const LO=RG[0],HI=RG[1];
+  const ARC=(opts.arc&&opts.arc.n>1)?opts.arc:{i:0,n:1};   /* v0.27 코러스 곡선: 1코러스 성긴·낮게 → 마지막 코러스 촘촘·높게 후 이완 */
   const rng=mulberry32(seed||Date.now());
   const prog=(typeof SONGDB!=='undefined'&&SONGDB[progId])?SONGDB[progId]:PROGS[progId];
   const bars=barChords(prog,keyPc);
+  /* v0.27 곡 유형별 어법 — 블루스(블루노트 어휘)·모달(펜타토닉 중심)·리듬체인지(브리지 도미넌트 강조) */
+  const songType=(()=>{
+    if(prog.c==='블루스')return 'blues';
+    const tot=Math.max(1,bars.reduce((a,b)=>a+b.length,0));let dom=0;
+    bars.forEach(b=>b.forEach(x=>{if(x.t==='7'||x.t==='9'||x.t==='7b9'||x.t==='7#9')dom++}));
+    const dr=dom/tot;
+    if(/rhythm/i.test(progId)||dr>0.45)return 'rhythm';
+    if(dr<0.12)return 'modal';
+    return 'standard';})();
+  if(songType==='blues'){FP.heavyCT*=0.6;FP.chrom=Math.min(1.4,FP.chrom*1.3)}   /* 블루스: 강박 덜 엄격, 블루노트 여유 */
+  if(songType==='rhythm'){FP.ctW*=1.25;FP.heavyCT*=0.85}                        /* 리듬체인지: 코드톤 주도 라인 */
+  if(songType==='modal'){FP.heavyCT*=0.85}
   const BPB=prog.bpb||4,TPB=BPB*6;
   const NB=bars.length,TOT=NB*TPB;
   const form=prog.form||{phrase:8,sections:'A'};
@@ -1289,6 +1303,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   const segAt=t=>{t=Math.min(t,TOT-1);for(let i=segs.length-1;i>=0;i--)if(segs[i].t0<=t)return i;return 0};
   const tagsAt=[...Array(NB)].map(()=>[]);
   const tag=(b,s)=>{if(b>=0&&b<NB&&!tagsAt[b].includes(s))tagsAt[b].push(s)};
+  if(songType!=='standard')tag(0,'어법: '+(songType==='blues'?'블루스':songType==='modal'?'모달':'리듬체인지'));
   const lickUse={};
   const stats={targets:0,guideHits:0,enc:0,appr:0,chrom:0,cells:0};
 
@@ -1325,7 +1340,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   /* ── ④ 프레이즈 계획 ── */
   const phLenQ=PF?PF.stats.phLen:[4.2,7.1,13.1],gapQ=PF?PF.stats.gap:[1.2,2,3.1];
   const capBeats=inst==='wind'?8:(inst==='brass'?12:16);
-  const lenScale=[0,0.75,0.9,1][diff];
+  const lenScale=[0,0.75,0.9,1][diff]*(ARC.n>1?(ARC.i===0?0.82:(ARC.i>=ARC.n-1?1.18:1)):1);
   const phrases=[];
   let beat=rng()<0.6?0:(diff===1?2:1);
   const totalBeats=NB*BPB;
@@ -1356,7 +1371,19 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     if(lp.e-lp.s>capBeats+4){phrases.push({s:lp.e-Math.min(capBeats,6),e:lp.e,final:true});lp.e=lp.e-Math.min(capBeats,6)-2;lp.final=false;if(lp.e<=lp.s)phrases.splice(phrases.length-2,1)}
   }
 
-  /* ── ③ 리듬 생성(박 단위 마르코프) ── */
+  /* v0.27 프레이즈 리듬 템플릿 — 엇박 진입·당김·중간 쉼·긴 종지음 같은 프레이즈 단위 윤곽을 통째로 쓴다(확률 55%, 난이도 2+) */
+  const RHY_TPL=[
+   ['Q','E','E','Q','Q','E','E','H'],
+   ['Uh','E','E','Q','E','E','H'],
+   ['E','E','Q','Ur','E','E','Q','H'],
+   ['Q','T','E','E','Q','H'],
+   ['E','E','E','E','Q','Q','H'],
+   ['Q','Q','E','E','E','E','H'],
+   ['Uh','Q','E','E','Q','E','E','H'],
+   ['Q','E','E','Q','R','R','E','E','Q','H'],
+   ['E','Q','Q','H','R','E','E','Q','H'],
+   ['Q','E','Ur','E','E','Q','Q','H']];
+  /* ── ③ 리듬 생성(박 단위 마르코프 + 프레이즈 템플릿) ── */
   const RH=PF?PF.rhy:null;
   const transRow=(bp,prev)=>{
     if(!RH)return {Q:1,E:2,H:0.6,R:0.4,Uh:0.6,Ur:0.4,T:0.2};
@@ -1370,30 +1397,41 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
     const toks=[];
     const secIdx=Math.floor(ph.s/(P*4)),role=roles[secIdx]||'statement';
     const recall=motif&&role==='answer'&&ph.s%(P*4)<4&&rng()<0.65;
+    /* v0.27 프레이즈 리듬 템플릿 선택 */
+    let tpl=null;
+    const need=ph.e-ph.s+1;
+    if(diff>=2&&!recall&&need>=4&&rng()<0.55){
+      const cs=RHY_TPL.filter(t2=>t2.length>=need);
+      if(cs.length){tpl=cs[Math.floor(rng()*cs.length)].slice(0,need);tag(Math.floor(ph.s/4),'리듬 템플릿')}
+    }
     let prev='R';
     for(let bt=ph.s;bt<=ph.e;bt++){
       const bp=(bt%4)+1,isFirst=bt===ph.s,isLast=bt===ph.e;
       if(recall&&bt-ph.s<motif.toks.length){toks.push(motif.toks[bt-ph.s]);prev=toks[toks.length-1];continue}
+      let k;
+      if(tpl){k=tpl[bt-ph.s]||'Q'}
+      else{
       const row=transRow(bp,prev),al=ALLOWED[diff];
       const c=[];
-      for(const k in row){
-        if(!al[k])continue;
-        let w=row[k];
-        if(k==='T')w*=FP.T;else if(k==='E')w*=FP.E;else if(k==='Q'||k==='H')w*=FP.QH;
-        if(isFirst&&!NOTE_TOK[k])continue;
-        if(isFirst&&k==='Uh')continue;
-        if(!isFirst&&k==='R')w*=0.25;
-        if(isLast&&!(k==='Q'||k==='E'||k==='Uh'||(k==='Ur'&&diff>=2)))continue;
-        if((k==='H'||k==='Uh')&&prev==='T')continue;
-        if(k==='H'&&prev==='R')continue;
-        if(k==='Uh'&&prev==='R')continue;
-        if(diff===2&&k==='E')w*=0.8;
-        if(diff===1&&k==='H'&&bp%2===1)w*=0.5;
-        if(role==='contrast'&&(k==='E'||k==='T'))w*=1.15;
-        if(role==='resolution'&&(k==='H'||k==='Q'))w*=1.2;
-        c.push({v:k,w});
+      for(const k2 in row){
+        if(!al[k2])continue;
+        let w=row[k2];
+        if(k2==='T')w*=FP.T;else if(k2==='E')w*=FP.E;else if(k2==='Q'||k2==='H')w*=FP.QH;
+        if(isFirst&&!NOTE_TOK[k2])continue;
+        if(isFirst&&k2==='Uh')continue;
+        if(!isFirst&&k2==='R')w*=0.25;
+        if(isLast&&!(k2==='Q'||k2==='E'||k2==='Uh'||(k2==='Ur'&&diff>=2)))continue;
+        if((k2==='H'||k2==='Uh')&&prev==='T')continue;
+        if(k2==='H'&&prev==='R')continue;
+        if(k2==='Uh'&&prev==='R')continue;
+        if(diff===2&&k2==='E')w*=0.8;
+        if(diff===1&&k2==='H'&&bp%2===1)w*=0.5;
+        if(role==='contrast'&&(k2==='E'||k2==='T'))w*=1.15;
+        if(role==='resolution'&&(k2==='H'||k2==='Q'))w*=1.2;
+        c.push({v:k2,w});
       }
-      const k=c.length?pickW(rng,c):'Q';
+      k=c.length?pickW(rng,c):'Q';
+      }
       toks.push(k);prev=k;
     }
     if(!motif&&ph.e-ph.s>=3)motif={toks:toks.slice(0,Math.min(6,toks.length)),pi};
@@ -1470,12 +1508,13 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
 
   const phDev=phrases.map(ph=>ph.quote?'quote':(topic==='auto'?null:topic));
   /* v0.23 활용 스케일 — 프레이즈마다 변형(기본/리디안♭7·리디안/얼터드·블루노트/하모닉마이너5·멜로딕)을 시드로 고른다 */
-  const phVar=phrases.map(()=>topic==='dom'?Math.floor(rng()*4):0);
+  const phVar=phrases.map(()=>topic==='dom'?(songType==='modal'?0:Math.floor(rng()*4)):0);
   const clsOf=seg=>TYPE_CLS[seg.type]||'dom';
   const matScaleOf=(ph,seg)=>{const L=SCALE_VARIANTS[clsOf(seg)]||SCALE_VARIANTS.dom;return L[Math.min(phVar[ph],L.length-1)]};
   const matName=(ph,seg)=>{const L=VARIANT_NAME[clsOf(seg)]||[];return L[Math.min(phVar[ph],L.length-1)]||'변형 스케일'};
   const matOK=(seg,m,ph)=>{const dev=phDev[ph];if(!dev||dev==='chrom'||dev==='quote')return true;
     if(dev==='ct')return isCT(seg,m);
+    if(dev==='gt')return isGuide(seg,m);
     if(dev==='scale')return inScale(seg,m);
     const rel=mod12(m-seg.root);
     if(dev==='penta')return (PENTA[clsOf(seg)]||PENTA.dom).includes(rel);
@@ -1537,6 +1576,13 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         if(dev==='ct'&&!heavy&&!ct)w*=0.3;
         if(dev==='chrom'&&sc&&!ct)w*=0.6;
       }
+if(songType==='blues'){const kr=mod12(m-keyPc);
+        if(!heavy&&(kr===3||kr===6||kr===10))w*=2.6;          /* 약박 블루노트(b3·b5·b7) 강조 */
+        else if(heavy&&(kr===3||kr===6||kr===10))w*=0.55;}    /* 강박에도 블루노트 허용(억제 완화) */
+      if(songType==='modal'){const pr=PENTA[seg.cls]||PENTA.dom;
+        if(pr.includes(rel)&&!heavy)w*=1.6;                   /* 모달: 펜타토닉 중심 */
+        if(!sc&&!ct)w*=0.4;}
+      if(songType==='rhythm'&&ct)w*=(roles[e.ph]==='contrast'?1.7:1.2);  /* 브리지(contrast)=도미넌트 순환 코드톤 주도 */
       w*=groupFit(m,e.t);
       if(prevM!==null){
         const d=m-prevM;
@@ -1552,7 +1598,9 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         if(s2!==seg&&!isMain(s2,m))continue;
       }
       /* 음형 목표(프레이즈 아치/하행) */
-      const g=contour.goal?contour.goal(e.t):centerAt(e.t);
+let arcOff=ARC.n>1?(-2+8*ARC.i/Math.max(1,ARC.n-1)):0;      /* 코러스 곡선: 음역이 코러스마다 올라갔다 */
+      if(ARC.n>1&&ARC.i>=ARC.n-1&&phrases[e.ph]&&phrases[e.ph].final)arcOff=-6;  /* 마지막 프레이즈에서 이완 */
+      const g=contour.goal?contour.goal(e.t)+arcOff:centerAt(e.t)+arcOff;
       const dg=m-g;w*=Math.exp(-(dg*dg)/(2*(diff===1?4.5:6)*(diff===1?4.5:6)));
       if(mode==='end'){if(!ct&&!(tn&&seg.cls!=='domalt'))continue;w*=(rel===0||isGuide(seg,m)||rel===7)?1.5:1}
       if(w>0)out.push({v:m,w});
@@ -2726,7 +2774,7 @@ RAW_SONGS.slice(-12).forEach(s=>{SONGDB[s.id]={name:s.n,c:s.c,key:s.k,bpm:s.bpm,
 </script>
 
 <script>
-/* ═══════════ UI · 재생 · 저장 (v0.26.4) ═══════════ */
+/* ═══════════ UI · 재생 · 저장 (v0.27.0) ═══════════ */
 'use strict';
 const $=s=>document.querySelector(s);
 const KEYNAMES=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
@@ -2736,7 +2784,7 @@ const cur={noteColors:'off',selProg:'blue-bossa',trUser:0,selDiff:2,selInst:'win
 /* ── 곡 선택 박스 + 검색 ── */
 const songSel=$('#songSel');
 (function(){
-  /* v0.26.4 곡 목록 — 장르 옵트그룹 완전 제거, 알파벳 순 단일 목록 */
+  /* v0.27.0 곡 목록 — 장르 옵트그룹 완전 제거, 알파벳 순 단일 목록 */
   Object.entries(SONGDB)
     .sort((a,b)=>(a[1].name||a[1].n||'').localeCompare(b[1].name||b[1].n||''))
     .forEach(([id,s])=>{
@@ -2821,7 +2869,7 @@ function themeQuoteFor(c,nCh){
 }
 $('#themeOn').addEventListener('change',()=>{cur.themeOn=$('#themeOn').checked;const was=!!cur.audio;stopIfPlaying();regen();if(was){playAll();$('#btnPlay').textContent='■ 정지'}});
 $('#themeCh').addEventListener('change',()=>{cur.themeCh=$('#themeCh').value;regen()});
-const TOPIC_L={ct:'코드톤',penta:'펜타토닉',scale:'기본 스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드'};
+const TOPIC_L={ct:'코드톤',penta:'펜타토닉',scale:'기본 스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드',gt:'가이드톤 라인'};
 $('#topicSel').addEventListener('change',e=>{cur.topic=e.target.value;const was=!!cur.audio;stopIfPlaying();regen();if(was){playAll();$('#btnPlay').textContent='■ 정지'}});
 /* ── 전체화면: Fullscreen API, 지원 안 되는 기기(iOS 사파리)는 화면 덮기 ── */
 function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)||$('#paper').classList.contains('fs')}
@@ -2857,11 +2905,12 @@ function gen(newSeed){
   cur.sig=sig;
   const nCh=Math.max(1,Math.min(12,+$('#chorusSel').value||1));cur.chorus=nCh;
   const op={useLicks:cur.useLicks!==false,style:cur.style,groups:cur.useGroups,feel:currentFeel(),topic:cur.topic};
-  cur.soloBase=generateSolo(cur.selProg,keyPc,cur.selDiff,cur.seed,cur.selInst,Object.assign({quote:themeQuoteFor(0,nCh)},op));
+  const mk=i=>Object.assign({},op,{quote:themeQuoteFor(i,nCh),arc:{i,n:nCh}});   /* v0.27 코러스 곡선 */
+  cur.soloBase=generateSolo(cur.selProg,keyPc,cur.selDiff,cur.seed,cur.selInst,mk(0));
   cur.soloBases=[cur.soloBase];
-  for(let c=1;c<nCh;c++)cur.soloBases.push(generateSolo(cur.selProg,keyPc,cur.selDiff,(cur.seed+c*7919)%1000003,cur.selInst,Object.assign({quote:themeQuoteFor(c,nCh)},op)));
+  for(let c=1;c<nCh;c++)cur.soloBases.push(generateSolo(cur.selProg,keyPc,cur.selDiff,(cur.seed+c*7919)%1000003,cur.selInst,mk(c)));
   cur.shift=undefined;
-  applyView();$('#btnPlay').disabled=false;$('#btnSave').disabled=false;$('#btnExport').disabled=false;$('#btnShare').disabled=false;
+  applyView();$('#btnPlay').disabled=false;$('#btnSave').disabled=false;$('#btnExport').disabled=false;$('#btnShare').disabled=false;$('#btnXml').disabled=false;
 }
 /* 원조 솔로 + 편집 → 사용자 조로 이동 → 악보·헤드 ABC */
 function applyView(){
@@ -2882,11 +2931,11 @@ function applyView(){
   setSpelling(prog,songKeyPc(),tr);
   renderSheet();
 }
-/* v0.26.4 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
+/* v0.27.0 연습 보기 — 「연습 주제」(코드톤·펜타토닉·기본·활용 스케일)에 따라
    각 마디가 그 코드의 연습 음형(8분음표 라인)으로 채워지는 전곡 연습시트. 무작위 솔로 대신 */
 const D_PENTA={maj:[0,2,4,7,9],min:[0,3,5,7,10],dom:[0,2,4,7,10],domalt:[0,2,4,7,10],hdim:[0,3,5,10],dim:[0,2,3,5,6,8,9,11]};
 const D_VAR={maj:[[0,2,4,5,7,9,11],[0,2,4,6,7,9,11]],min:[[0,2,3,5,7,9,10],[0,2,3,5,6,7,9,10],[0,2,3,5,7,9,11]],dom:[[0,2,4,5,7,9,10],[0,2,4,6,7,9,10],[0,1,4,5,7,8,10],[0,1,4,5,7,10]],domalt:[[0,1,4,5,7,8,10],[0,2,4,6,7,9,10],[0,1,4,5,7,10]],hdim:[[0,1,3,5,6,8,10],[0,2,3,5,6,8,10]],dim:[[0,2,3,5,6,8,9,11]]};
-function drillTopic(){const t=cur.topic||'auto';return (t==='ct'||t==='penta'||t==='scale'||t==='dom')?t:'ct'}
+function drillTopic(){const t=cur.topic||'auto';return (t==='ct'||t==='penta'||t==='scale'||t==='dom'||t==='gt')?t:'ct'}
 function drillDegs(type,ph,topic){
   const T=CHORD_TYPES[type],cls=TYPE_CLS[type]||'dom';
   if(topic==='ct')return T.iv.slice();
@@ -2901,7 +2950,7 @@ function updDrill(){
   const tr=(cur.selTrans||0)+(cur.trUser||0),tp=drillTopic();
   const prog=SONGDB[cur.selProg];
   const bars=barChords(prog,mod12(prog.key+(cur.trUser||0)));
-  const what=tp==='ct'?'코드톤(뿌리·3·5·7음)':tp==='penta'?'펜타토닉 5음':tp==='scale'?'기본 스케일':'활용 스케일(4마디마다 변형)';
+  const what=tp==='ct'?'코드톤(뿌리·3·5·7음)':tp==='penta'?'펜타토닉 5음':tp==='scale'?'기본 스케일':tp==='gt'?'가이드톤(3음·7음) 연결 라인 — 7→3 반음 해결':'활용 스케일(4마디마다 변형)';
   dw.innerHTML='<div class="seclab">DRILL · 연습시트 — 주제 '+TOPIC_L[tp]+'</div>'
     +'<p class="hint">무작위 솔로 대신, 각 마디가 그 코드의 '+what+' 8분음표 라인으로 이어진다. 마디 사이는 가까운 음에서 이어지도록(보이스리딩) 만들었다. 「연습 주제」를 바꾸고 악보 생성을 누르면 이 시트도 함께 바뀐다.</p>'
     +'<div id="drillSheet" class="drillsheet"></div>';
@@ -2914,6 +2963,34 @@ function drillSheetAbc(bars,tr,topic,bpb){
     const chunk=bars.slice(i,i+4).map(bar=>{
       const segs=bar.length>1?bar.map(c=>({c,len:bpb})):bar.map(c=>({c,len:bpb*2}));
       let out='';const exact={},letter={};   /* 마디 안 임시표 지속 */
+      if(topic==='gt'){
+        const GMAP={maj7:[4,11],'6':[4,9],m7:[3,10],m9:[3,10],m6:[3,9],'7':[4,10],'9':[4,10],'7b9':[4,10],'7#9':[4,10],m7b5:[3,10],dim7:[3,9]};
+        segs.forEach(sg=>{
+          const c=sg.c,rootT=mod12(c.root+tr),gs=GMAP[c.type]||[4,10];
+          const b0=rootT>6?53+rootT:65+rootT;
+          const cands=[];gs.forEach(g=>{for(let o=-1;o<=1;o++){const m2=b0+g+12*o;if(m2>=55&&m2<=81)cands.push({m:m2,g})}});
+          let pick;
+          if(prev===null)pick=cands.find(x=>x.g===gs[1])||cands[0];
+          else{
+            const want=lastG===gs[1]?gs[0]:gs[1];
+            const pref=cands.filter(x=>x.g===want),alt2=pref.length?pref:cands;
+            let best=alt2[0];for(const x of alt2)if(Math.abs(x.m-prev)<Math.abs(best.m-prev))best=x;
+            pick=best;
+          }
+          prev=pick.m;lastG=pick.g;
+          out+='"'+chordSymbol(rootT,c.type)+'" ';
+          const p=spellParts(pick.m,rootT,CHORD_TYPES[c.type].scale),want=p.acc;
+          const c1=exact[p.name]!==undefined?exact[p.name]:'',c2=letter[p.letter]!==undefined?letter[p.letter]:'';
+          if(want!==c1||want!==c2)out+=want===''?'=':want;
+          exact[p.name]=want;letter[p.letter]=want;
+          const dm={8:'8',7:'4.',6:'4.',5:'2.',4:'4',3:'2.',2:'2',1:'1'}[sg.len]||'1';
+          out+=p.name+dm;
+          const used={8:8,7:6,6:6,5:3,4:4,3:3,2:2,1:1}[sg.len]||1;
+          for(let r2=used;r2<sg.len;r2++)out+=' z';
+          out+=' ';
+        });
+        return out;
+      }
       segs.forEach(sg=>{
         const c=sg.c,rootT=mod12(c.root+tr);
         const b=rootT>6?53+rootT:65+rootT;
@@ -2957,7 +3034,7 @@ function headAbc(prog,tr){
       const bi=i+j;let lab='';
       if(bi%P===0&&secs[bi/P])lab='"^['+secs[bi/P]+']"';
       const half=b.length>1?(bpb===5?[3,2]:[Math.ceil(bpb/2),Math.floor(bpb/2)]):[bpb];
-      const exact={},letter={};   /* 마디 안 임시표 지속(v0.26.4 코드톤 음표) */
+      const exact={},letter={};   /* 마디 안 임시표 지속(v0.27.0 코드톤 음표) */
       let s=' '+lab;
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
@@ -3042,7 +3119,7 @@ function renderSheet(){
 }
 
 function markNav(){[...$('#chNav').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===cur.pageIdx))}
-/* v0.26.4 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
+/* v0.27.0 초심자 음표 색상 — 코드톤=노랑 · 스케일음=파랑 · 코드 밖=빨강 */
 const ZOOMBAR_HTML='<div class="zoombar"><button class="zbtn" data-z="-">−</button><span class="zval">100%</span><button class="zbtn" data-z="+">+</button><select class="zbtn zsel" data-color="1" onchange="window.__setNoteColor&&window.__setNoteColor(this.value)"><option value="off">음표색: 끔(검정)</option><option value="role">코드톤·스케일</option><option value="pitch">음이름 12색</option></select></div>';
 const NOTE_CSS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 function colorNotes(solo,svg){
@@ -3131,7 +3208,7 @@ function renderSaved(){
     d.appendChild(b);el.appendChild(d);
   });
 }
-/* v0.26.4 내보내기 — PNG 저장(PC 다운로드·휴대폰 갤러리) · 공유·메일 */
+/* v0.27.0 내보내기 — PNG 저장(PC 다운로드·휴대폰 갤러리) · 공유·메일 */
 function sheetPng(cb){
   const svg=$('#staff svg');if(!svg){alert('먼저 악보를 생성해 주세요');return}
   const clone=svg.cloneNode(true);
@@ -3262,7 +3339,7 @@ function popAct(act){
 /* ── 피드백: 입력창 → GitHub 이슈(곡·설정 자동 첨부) 또는 내용 복사 ── */
 function fbInfo(){
   const so=songSel.selectedOptions&&songSel.selectedOptions[0]?songSel.selectedOptions[0].textContent:'-';
-  return ['버전: v0.26.4','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
+  return ['버전: v0.27.0','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
 }
 $('#btnFeedback').onclick=()=>{$('#fbModal').style.display='flex';$('#fbText').focus();$('#fbMsg').textContent=''};
 $('#fbClose').onclick=()=>{$('#fbModal').style.display='none'};
@@ -3292,6 +3369,87 @@ gen();
 </script>
 <script>
 window.addEventListener('error',e=>{try{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:8px;left:8px;background:#a03b25;color:#fff;padding:8px 12px;z-index:99;font-size:12px;border-radius:6px';d.textContent='오류: '+e.message;document.body.appendChild(d)}catch(_){}});
+</script>
+<script>
+/* v0.27 MusicXML 내보내기 — MuseScore·Flat 등에서 열어 편집·인쇄할 수 있는 표준 악보 파일 */
+function xmlSpell(m,fifths){
+  const SH=[['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
+  const FL=[['C',0],['D',-1],['D',0],['E',-1],['E',0],['F',0],['G',-1],['G',0],['A',-1],['A',0],['B',-1],['B',0]];
+  const t=(fifths>=0?SH:FL)[((m%12)+12)%12];
+  return {step:t[0],alter:t[1],oct:Math.floor(m/12)-1};
+}
+const MAJ_FIFTHS=[0,-5,2,-3,4,-1,6,1,-4,3,-2,5];
+const XML_KIND={'maj7':'major-seventh','6':'major','m7':'minor-seventh','m9':'minor-ninth','m6':'minor-sixth','7':'dominant','9':'dominant-ninth','7b9':'dominant-ninth','7#9':'dominant-ninth','m7b5':'half-diminished','dim7':'diminished-seventh'};
+function xmlDur(d,trip){
+  let u=Math.max(1,Math.round(d*4));
+  const list=trip?[[32,'half'],[16,'quarter'],[8,'eighth'],[4,'16th']]:[[96,'whole'],[48,'half'],[24,'quarter'],[12,'eighth'],[6,'16th'],[3,'32nd']];
+  for(const v of list)if(u>=v[0])return {dur:v[0],type:v[1]};
+  return {dur:u,type:'32nd'};
+}
+function xmlNote(m,d,trip,tieStop,tieStart,fifths){
+  const sp=xmlSpell(m,fifths),dd=xmlDur(d,trip);
+  return '<note><pitch><step>'+sp.step+'</step>'+(sp.alter?'<alter>'+sp.alter+'</alter>':'')+'<octave>'+sp.oct+'</octave></pitch><duration>'+dd.dur+'</duration>'
+    +(tieStop?'<tie type="stop"/>':'')+(tieStart?'<tie type="start"/>':'')
+    +'<voice>1</voice><type>'+dd.type+'</type>'
+    +(trip?'<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>':'')
+    +(sp.alter?'<accidental>'+(sp.alter>0?'sharp':'flat')+'</accidental>':'')
+    +((tieStop||tieStart)?'<notations>'+(tieStop?'<tied type="stop"/>':'')+(tieStart?'<tied type="start"/>':'')+'</notations>':'')
+    +'</note>\n';
+}
+function xmlRest(d){
+  const dd=xmlDur(d,false);
+  return '<note><rest/><duration>'+dd.dur+'</duration><voice>1</voice><type>'+dd.type+'</type></note>\n';
+}
+function buildMusicXml(){
+  const s=cur.solo,sg=SONGDB[cur.selProg];if(!s)return null;
+  const keyPc=mod12(sg.key+(cur.trUser||0));
+  const fifths=MAJ_FIFTHS[songIsMinor(sg)?(keyPc+3)%12:keyPc];
+  const bpb=sg.bpb||4,TPB=bpb*6;
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let out='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n'
+    +'<work><work-title>'+esc(cur.sheetTitle||sg.name||'Solo')+'</work-title></work>\n'
+    +'<identification><creator type="composer">Jazz Solo Generator</creator></identification>\n'
+    +'<part-list><score-part id="P1"><part-name>Solo</part-name></score-part></part-list>\n<part id="P1">\n';
+  const evs=[];s.bars.forEach((bar,b)=>bar.notes.forEach(n=>{if(n.midi!==null)evs.push({t:b*TPB+n.t,d:n.d,midi:n.midi,trip:!!n.trip})}));
+  evs.sort((a,b)=>a.t-b.t);
+  let ei=0;
+  for(let b=0;b<s.bars.length;b++){
+    const t0=b*TPB,t1=t0+TPB,bar=s.bars[b];
+    out+='<measure number="'+(b+1)+'">\n';
+    if(b===0){
+      const bpm=(+($('#bpm')&&$('#bpm').value)||120);
+      out+='<attributes><divisions>24</divisions><key><fifths>'+fifths+'</fifths></key><time><beats>'+bpb+'</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>\n'
+        +'<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>'+bpm+'</per-minute></metronome></direction-type><sound tempo="'+bpm+'"/></direction>\n';
+    }
+    bar.chords.forEach((ch,ci)=>{
+      const ct=t0+(ci*(TPB/bar.chords.length));
+      const rp=xmlSpell(ch.root,fifths);
+      out+='<harmony><root><root-step>'+rp.step+'</root-step>'+(rp.alter?'<root-alter>'+rp.alter+'</root-alter>':'')+'</root><kind>'+((XML_KIND[ch.type]||'dominant'))+'</kind></harmony>\n';
+    });
+    let cur2=t0;
+    while(ei<evs.length&&evs[ei].t+evs[ei].d<=t0)ei++;
+    let k=ei;
+    while(k<evs.length&&evs[k].t<t1){
+      const e=evs[k];
+      const st=Math.max(t0,e.t),en=Math.min(t1,e.t+e.d);
+      if(st>cur2)out+=xmlRest(st-cur2);
+      out+=xmlNote(e.midi,en-st,e.trip,e.t<t0,e.t+e.d>t1,fifths);
+      cur2=en;k++;
+    }
+    if(cur2<t1)out+=xmlRest(t1-cur2);
+    out+='</measure>\n';
+  }
+  out+='</part>\n</score-partwise>';
+  return out;
+}
+$('#btnXml').addEventListener('click',()=>{
+  const xml=buildMusicXml();
+  if(!xml){alert('먼저 악보를 생성해 주세요');return}
+  const a=document.createElement('a');
+  const u=URL.createObjectURL(new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'}));
+  a.href=u;a.download=((cur.sheetTitle||'solo')+'.musicxml').replace(/[\\/:*?"<>|]/g,'_');
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+});
 </script>
 </body>
 </html>

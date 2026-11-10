@@ -1,7 +1,7 @@
 RAW_SONGS.push(
 /* ═══ 3. 보사노바 & 라틴 재즈 (45~60) ═══ */
 {id:'blue-bossa',n:'Blue Bossa',c:'라틴',k:0,bpm:145,f:['AB',8],
- ch:'Cm7|Cm7|Fm7|Fm7|Dm7b5|G7b9|Cm7|Cm7|Ebmaj7|Ebmaj7|Dm7b5|G7b9|Cm7|Cm7|Cm7|Cm7'},
+ ch:'Cm7|Cm7|Fm7|Fm7|Dm7b5|G7b9|Cm7|Cm7|Ebm7|Ab7|Dbmaj7|Dbmaj7|Dm7b5|G7b9|Cm7|Dm7b5 G7b9'},
 {id:'girl-from-ipanema',n:'The Girl from Ipanema',c:'라틴',k:5,bpm:140,f:['AABA',8],
  ch:'Fmaj7|G7|Gm7|Gbmaj7|Fmaj7|G7|Gm7|Fmaj7|Fmaj7|G7|Gm7|Gbmaj7|Fmaj7|G7|Gm7|Fmaj7|Gm7|Gm7|A7|A7|Dm7|Dm7|G7|G7|Fmaj7|G7|Gm7|Gbmaj7|Fmaj7|G7|Gm7|Fmaj7'},
 {id:'black-orpheus',n:'Black Orpheus (Manhã de Carnaval)',c:'라틴',k:9,bpm:130,f:['AB',8],

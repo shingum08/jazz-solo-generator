@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>즉흥 악보 생성기 v0.25.1 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
+<title>즉흥 악보 생성기 v0.25.2 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 </script>
 <script>
 /*__PLAYBACK_START__*/
-/* ── Web Audio 재생 엔진 v0.25.1 ──
+/* ── Web Audio 재생 엔진 v0.25.2 ──
    · 스윙비: WJD 실측(템포별 중앙값 120BPM 0.63 → 280BPM 0.54) + 연주자 프로필 보정
    · 아티큘레이션: 붙임줄 음은 한 소리로, 엇박 8분 살짝 강조(비밥 악센트), 라인 속 낮은 음은 고스트,
      프레이즈 끝음은 길게 + 비브라토, 레가토 겹침
@@ -531,8 +531,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .editpop .popbtns button:hover{border-color:var(--brass);color:var(--brass-deep)}
 .notehead-sel{fill:var(--rose)!important;stroke:var(--rose)!important}
 
-/* v0.25.1 툴바 · 드롭다운 */
-/* ── v0.25.1 코러스 페이지(가로 스크롤 · 스냅) ── */
+/* v0.25.2 툴바 · 드롭다운 */
+/* ── v0.25.2 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
 .bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
@@ -558,7 +558,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .fbbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .fbmsg{font-size:12.5px;color:var(--brass);min-height:1em;margin:4px 0 0}
 
-/* ── 모바일 대응 (v0.25.1) ── */
+/* ── 모바일 대응 (v0.25.2) ── */
 @media(max-width:880px){
   .toolbar{gap:8px}
   .tb{min-width:calc(50% - 6px)}
@@ -634,7 +634,7 @@ body.fslock{overflow:hidden}
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="eyebrow">Concept Prototype · v0.25.1</div>
+    <div class="eyebrow">Concept Prototype · v0.25.2</div>
     <h1>즉흥 악보 생성기</h1>
     <p class="sub">리얼북 필수 <b style="color:var(--brass);font-weight:500">357곡</b>의 코드 진행 위에 매번 새로운 연습용 솔로를 만듭니다. 곡 검색 · 아티스트 스타일 · 반음 단위 조 변환을 지원합니다.</p>
   </div>
@@ -720,8 +720,8 @@ body.fslock{overflow:hidden}
 
 <section class="how">
   <div class="wrap">
-    <h2>v0.25.1 엔진이 한 소절을 만드는 순서</h2>
-    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.25.1는 이 순서를 그대로 따릅니다.</p>
+    <h2>v0.25.2 엔진이 한 소절을 만드는 순서</h2>
+    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.25.2는 이 순서를 그대로 따릅니다.</p>
     <div class="layers">
       <div class="layer"><div class="n">STEP 1 · 화성 분석</div><h4>코드의 기능 읽기</h4><p>D7→Gm이면 "단조로 가는 Ⅴ" → ♭9·♭13 사용. G♭7→F면 트라이톤 대리 → 리디안 ♭7. 해결되는 maj7은 Ⅰ, Ⅳ 자리는 리디안. 같은 7th 코드라도 가는 곳에 따라 스케일이 달라집니다.</p></div>
       <div class="layer"><div class="n">STEP 2 · 호흡</div><h4>프레이즈·쉼 계획</h4><p>연주자별 실측 프레이즈 길이와 쉼 길이 분포로 호흡을 정하고, 8마디 형식 경계 직전에 종지하도록 맞춥니다. 목관은 최대 2마디마다 숨을 쉽니다.</p></div>
@@ -746,8 +746,8 @@ body.fslock{overflow:hidden}
 </footer>
 
 <script id="engine">
-/* ═══════════ 음악 엔진 v0.25.1 (UI와 분리 · 순수 로직) ═══════════
-   v0.11 → v0.25.1 핵심 변경
+/* ═══════════ 음악 엔진 v0.25.2 (UI와 분리 · 순수 로직) ═══════════
+   v0.11 → v0.25.2 핵심 변경
    ① 화성 분석: 코드 종류만이 아니라 "기능"을 읽는다 (Ⅱ·Ⅴ→장조/단조·트라이톤 대리·Ⅳ 리디안·토닉 마이너)
       → 코드마다 코드-스케일·텐션·가이드톤(3·7음)을 따로 배정
    ② 타깃음 라인: 코드가 바뀌는 다운비트에 가이드톤을 먼저 정하고, 그 앞 1~2음을
@@ -1455,7 +1455,7 @@ STYLE_DATA.cells=STYLE_DATA.cells.concat(CURATED_CELLS.map((c,i)=>Object.assign(
 </script>
 
 <script>
-/* ═══════════ UI · 재생 · 저장 (v0.25.1) ═══════════ */
+/* ═══════════ UI · 재생 · 저장 (v0.25.2) ═══════════ */
 'use strict';
 const $=s=>document.querySelector(s);
 const KEYNAMES=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
@@ -1615,7 +1615,7 @@ function applyView(){
   setSpelling(prog,songKeyPc(),tr);
   renderSheet();
 }
-/* v0.25.1 연습 보기 — 카테고리(코드톤·아르페지오·스케일·조합) × 곡 전체 연습시트 */
+/* v0.25.2 연습 보기 — 카테고리(코드톤·아르페지오·스케일·조합) × 곡 전체 연습시트 */
 const DRILL_MODES={ct:{lab:'코드톤 연습',desc:'각 코드를 1·3·5·7음만으로 — 8분음표 아르페지오로 이어 마디 끝은 다음 코드의 3·7음 근처로 가이드톤 연결'},
   arp:{lab:'아르페지오 연습',desc:'1→3→5→7→9까지 상행/하행을 섞어 넓게 도는 아르페지오 라인'},
   scale:{lab:'스케일 연습',desc:'코드별 스케일(도리안·믹솔리디안·리디안 등)을 8분음표 상행·하행으로'},
@@ -1686,7 +1686,7 @@ function headAbc(prog,tr){
       const bi=i+j;let lab='';
       if(bi%P===0&&secs[bi/P])lab='"^['+secs[bi/P]+']"';
       const half=b.length>1?(bpb===5?[3,2]:[Math.ceil(bpb/2),Math.floor(bpb/2)]):[bpb];
-      const exact={},letter={};   /* 마디 안 임시표 지속(v0.25.1 코드톤 음표) */
+      const exact={},letter={};   /* 마디 안 임시표 지속(v0.25.2 코드톤 음표) */
       let s=' '+lab;
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
@@ -1892,7 +1892,7 @@ function popAct(act){
 /* ── 피드백: 입력창 → GitHub 이슈(곡·설정 자동 첨부) 또는 내용 복사 ── */
 function fbInfo(){
   const so=songSel.selectedOptions&&songSel.selectedOptions[0]?songSel.selectedOptions[0].textContent:'-';
-  return ['버전: v0.25.1','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
+  return ['버전: v0.25.2','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
 }
 $('#btnFeedback').onclick=()=>{$('#fbModal').style.display='flex';$('#fbText').focus();$('#fbMsg').textContent=''};
 $('#fbClose').onclick=()=>{$('#fbModal').style.display='none'};

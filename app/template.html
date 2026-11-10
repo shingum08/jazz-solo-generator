@@ -1607,6 +1607,7 @@ function applyView(){
   renderSheet();
 }
 /* 헤드(리드시트) — 형식 표시 + 코드톤 음표 차트(뿌리·3·5·7음), 사용자 조로 이동 */
+function chordTone4(rootPc,type){const b=rootPc>6?48+rootPc:60+rootPc;return CHORD_TYPES[type].iv.map(r=>b+r)}
 function abcKey(prog,tr){
   setSpelling(prog,mod12(prog.key+tr),tr);
   const k=pcName(mod12(prog.key+tr)).replace('♭','b').replace('♯','#')+(songIsMinor(prog)?'m':'');

@@ -1635,7 +1635,7 @@ function headAbc(prog,tr){
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
         const T=CHORD_TYPES[c.type];
-        const tones=chordToneMidis(c.root,c.type,58,81).slice(0,4);
+        const tones=chordTone4(c.root,c.type);
         const n=half[k],d=n>=4?2:1,cnt=Math.min(4,tones.length,2*n),rem=2*n-cnt*d;
         for(let m=0;m<cnt;m++){
           const p=spellParts(tones[m],c.root,T.scale),want=p.acc;
@@ -1694,8 +1694,9 @@ function updStudy(){
     try{ABCJS.renderAbc(el,toneStaffAbc(+pr[0],pr[1]),{scale:1,paddingtop:0,paddingbottom:0,paddingleft:2,paddingright:0})}catch(e){console.error(e)}
   });
 }
+function chordTone4(rootPc,type){const b=rootPc>6?48+rootPc:60+rootPc;return CHORD_TYPES[type].iv.map(r=>b+r)}
 function toneStaffAbc(rootPc,type){
-  const T=CHORD_TYPES[type],tones=chordToneMidis(rootPc,type,58,81).slice(0,4);
+  const T=CHORD_TYPES[type],tones=chordTone4(rootPc,type);
   let s='X:1\nM:4/4\nL:1/4\nK:C\n"'+chordSymbol(rootPc,type)+'"';
   tones.forEach(m=>{const p=spellParts(m,rootPc,T.scale);s+=(p.acc||'')+p.name+' '});
   return s+'|]';

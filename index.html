@@ -1893,7 +1893,7 @@ function toAbc(solo,tempo,transpose,octShift){
     });
     rows.push(chunk.join('|')+'|');
   }
-  return 'X:1\nT:Generated Solo\nM:'+(solo.bpb||4)+'/4\nL:1/8\nQ:1/4='+tempo+'\nK:C\n'+rows.join('\n');
+  return 'X:1\nT:'+((typeof cur!=='undefined'&&cur.sheetTitle)||'Solo')+'\nM:'+(solo.bpb||4)+'/4\nL:1/8\nQ:1/4='+tempo+'\nK:C\n'+rows.join('\n');
 }
 
 /* 편집 반영 — 편집된 음은 붙임줄을 끊는다 */

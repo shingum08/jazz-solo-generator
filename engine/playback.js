@@ -207,11 +207,12 @@ function playAllInner(acIn,banksIn,feelIn){
   cur.audioFeel=feel;cur.audioBanks=Object.keys(banks);
   if(ac.resume)ac.resume();  /* 자동재생 정책: suspended 해제 */
   /* v0.21 출력 단: 헤드룸(0.5) → 컴프레서(빠른 어택·높은 비율, 리미터 역할) → 출력. 포화 왜곡 없이 0dBFS 아래 유지 */
-  const master=ac.createGain();master.gain.value=0.62;   /* v0.22: 처음 레벨 올림(피드백) */
+  const master=ac.createGain();master.gain.value=0.85;   /* v0.24: 전체 레벨 추가 상향(피드백) */
   const comp=ac.createDynamicsCompressor();
   try{comp.threshold.value=-8;comp.knee.value=4;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.15}catch(e){}
-  const post=ac.createGain();post.gain.value=Object.keys(banks).length?1.32:0.62;   /* 신스는 원래 레벨이 커서 낮춘다 */
-  master.connect(comp);comp.connect(post);post.connect(ac.destination);
+  const post=ac.createGain();post.gain.value=Object.keys(banks).length?2.4:1.0;   /* v0.24: 소리가 작다는 피드백 → 상향. 신스는 원래 레벨이 커서 덜 올림 */
+  const lim=ac.createDynamicsCompressor();try{lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.002;lim.release.value=0.1}catch(e){}   /* v0.24: 리미터 — 크게 올려도 클리핑 방지 */
+  master.connect(comp);comp.connect(post);post.connect(lim);lim.connect(ac.destination);
   const rb=ac.createGain();
   const bvRaw=+$('#backvol').value;const bv=Number.isFinite(bvRaw)?bvRaw:90;   /* 0%도 0%로 — ||90 함정 제거 */
   rb.gain.value=Math.max(0,bv/100)*2.6*(Object.keys(banks).length?1.15:1);

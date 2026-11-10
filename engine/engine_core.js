@@ -44,8 +44,18 @@ function autoFeel(id){
 }
 /* v0.22 연습 주제 — 한 프레이즈(기본: 코러스 전체)를 한 가지 소재로만 연주하는 학습 모드.
    코드톤=코드톤만 · 스케일=코드별 모드 스케일(도리안·믹솔리디안 등)만 · 크로매틱=반음 접근 강조 · 얼터드=도미넌트는 얼터드 스케일 */
-const TOPIC_LABEL={ct:'코드톤',scale:'스케일',chrom:'크로매틱',alt:'얼터드'};
+const TOPIC_LABEL={ct:'코드톤',penta:'펜타토닉',scale:'스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드'};
 const ALT_SCALE=[0,1,3,4,6,8,10];   /* 얼터드 도미넌트 스케일: 1 b9 #9 3 b5 #5 b7 */
+/* v0.23 연습 소재 확장 — 펜타토닉(코드 성질별) · 활용 스케일(프레이즈마다 변형 선택) */
+const PENTA={maj:[0,2,4,7,9],min:[0,3,5,7,10],dom:[0,2,4,7,10],domalt:[0,2,4,7,10],hdim:[0,3,5,10],dim:[0,2,3,5,6,8,9,11]};
+const SCALE_VARIANTS={
+  maj:[[0,2,4,5,7,9,11],[0,2,4,6,7,9,11]],
+  min:[[0,2,3,5,7,9,10],[0,2,3,5,6,7,9,10],[0,2,3,5,7,9,11]],
+  dom:[[0,2,4,5,7,9,10],[0,2,4,6,7,9,10],[0,1,4,5,7,8,10],[0,1,4,5,7,10]],
+  domalt:[[0,1,4,5,7,8,10],[0,2,4,6,7,9,10],[0,1,4,5,7,10]],
+  hdim:[[0,1,3,5,6,8,10],[0,2,3,5,6,8,10]],
+  dim:[[0,2,3,5,6,8,9,11]]};
+const VARIANT_NAME={maj:['이오니안','리디안'],min:['도리안','도리안+블루노트','멜로딕 마이너'],dom:['믹솔리디안','리디안 ♭7','얼터드','하모닉 마이너 5모드'],domalt:['얼터드','리디안 ♭7','하모닉 마이너 5모드'],hdim:['로크리안','로크리안 ♮2'],dim:['디미니시(온음-반음)']};
 /* v0.22 앱 작성 테마 — 원곡 멜로디가 아닌, 앱이 코드 진행에서 새로 만드는 가이드 멜로디(코드톤만).
    곡 id로 시드를 고정해 같은 곡이면 항상 같은 테마. 조 변환 시 함께 이조된다 */
 const THEME_CACHE={};
@@ -492,6 +502,18 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
   }
 
   const phDev=phrases.map(ph=>ph.quote?'quote':(topic==='auto'?null:topic));
+  /* v0.23 활용 스케일 — 프레이즈마다 변형(기본/리디안♭7·리디안/얼터드·블루노트/하모닉마이너5·멜로딕)을 시드로 고른다 */
+  const phVar=phrases.map(()=>topic==='dom'?Math.floor(rng()*4):0);
+  const clsOf=seg=>TYPE_CLS[seg.type]||'dom';
+  const matScaleOf=(ph,seg)=>{const L=SCALE_VARIANTS[clsOf(seg)]||SCALE_VARIANTS.dom;return L[Math.min(phVar[ph],L.length-1)]};
+  const matName=(ph,seg)=>{const L=VARIANT_NAME[clsOf(seg)]||[];return L[Math.min(phVar[ph],L.length-1)]||'변형 스케일'};
+  const matOK=(seg,m,ph)=>{const dev=phDev[ph];if(!dev||dev==='chrom'||dev==='quote')return true;
+    if(dev==='ct')return isCT(seg,m);
+    if(dev==='scale')return inScale(seg,m);
+    const rel=mod12(m-seg.root);
+    if(dev==='penta')return (PENTA[clsOf(seg)]||PENTA.dom).includes(rel);
+    if(dev==='dom')return matScaleOf(ph,seg).includes(rel);
+    return true};
 
   /* ── ②⑤ 음 선택 ── */
   const ivP=PF?PF.iv:null;
@@ -521,8 +543,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       const rel=mod12(m-seg.root);
       const ct=isCT(seg,m),sc=inScale(seg,m),tn=isTens(seg,m);
       const dev=phDev[e.ph];
-      if(dev==='scale'&&!sc)continue;
-      if(dev==='ct'&&!ct)continue;
+      if(!matOK(seg,m,e.ph))continue;
       if(dev==='alt'&&seg.cls==='dom'&&!ct&&!ALT_SCALE.includes(rel))continue;
       let w;
       const mn=isMain(seg,m);
@@ -654,7 +675,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(diff===3&&gap>=3&&!forced.has(j-2)&&!ap2.trip&&ap2.ph===e.ph)opts.push({v:'enc',w:1.6*(dev==='chrom'?2:1)},{v:'encC',w:0.8*FP.chrom*(dev==='chrom'?2:1)});
       if(diff===2&&gap>=3&&!forced.has(j-2)&&ap2.ph===e.ph)opts.push({v:'enc',w:0.6});
     }
-    if(dev==='scale'||dev==='ct')for(let k=opts.length-1;k>=0;k--)if(opts[k].v==='chrB'||opts[k].v==='chrA')opts.splice(k,1);
+    if(dev&&dev!=='chrom')for(let k=opts.length-1;k>=0;k--)if(opts[k].v==='chrB'||opts[k].v==='chrA')opts.splice(k,1);
     if(dev==='ct')opts.length=0;   /* 코드톤 주제: 접근음·인클로저도 코드톤이 아니면 쓰지 않는다 */
     if(!opts.length)return;
     const kind=pickW(rng,opts);
@@ -709,7 +730,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(ph.s%4===0||e.first){
         tag(Math.floor(e.t/TPB),'프레이즈 시작');
         const dv=phDev[e.ph];
-        if(dv&&dv!=='quote')tag(Math.floor(e.t/TPB),'주제: '+(dv==='scale'?('스케일 — '+(seg.sname||'')):TOPIC_LABEL[dv]));
+        if(dv&&dv!=='quote')tag(Math.floor(e.t/TPB),'주제: '+(dv==='scale'?('스케일 — '+(seg.sname||'')):dv==='dom'?('활용 스케일 — '+matName(e.ph,seg)):TOPIC_LABEL[dv]));
       }
     }
     let m=null,f=forced.get(i);
@@ -724,7 +745,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         if(!c.length){
           const ref=prevM===null?centerAt(e.t):prevM;
           let ct=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,prevM));
-          if(!ct.length){const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&(phDev[e.ph]!=='ct'||isCT(seg,x))&&okNote(x,e.t,prevM))mm.push(x);ct=mm}
+          if(!ct.length){const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&matOK(seg,x,e.ph)&&okNote(x,e.t,prevM))mm.push(x);ct=mm}
           if(!ct.length)ct=chordToneMidis(seg.root,seg.type,LO,HI); /* 최후: 한도 무시하고 가장 가까운 코드톤 */
           if(ct.length){
             const s2=segs[segAt(Math.min(TOT-1,e.t+e.d-1))];
@@ -763,7 +784,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
       if(pv!==null&&Math.abs(e.midi-pv)>MAXLEAP&&!(events[pi]&&events[pi].quote&&false)){
         const seg=segs[segAt(e.t)];
         const c=chordToneMidis(seg.root,seg.type,LO,HI).filter(x=>okNote(x,e.t,pv));
-        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&(phDev[e.ph]!=='ct'||isCT(seg,x))&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):pv}
+        if(c.length)e.midi=nearest(c,e.midi);else{const mm=[];for(let x=LO;x<=HI;x++)if(isMain(seg,x)&&matOK(seg,x,e.ph)&&Math.abs(x-pv)<=MAXLEAP)mm.push(x);e.midi=mm.length?nearest(mm,e.midi):pv}
       }
       if(e.midi!==null){ppv=pv;pv=e.midi;pi=i}
     }
@@ -779,7 +800,7 @@ function generateSolo(progId,keyPc,diff,seed,inst,opts){
         const cand=[];
         let nx=null;for(let j=i+1;j<events.length;j++)if(events[j].midi!==null){nx=events[j].midi;break}
         for(let x=Math.max(LO,e.midi-4);x<=Math.min(HI,e.midi+4);x++)
-          if(isMain(s2,x)&&isMain(seg,x)&&(phDev[e.ph]!=='ct'||(isCT(s2,x)&&isCT(seg,x)))&&(pv===null||Math.abs(x-pv)<=MAXLEAP)&&(nx===null||Math.abs(x-nx)<=MAXLEAP))cand.push(x);
+          if(isMain(s2,x)&&isMain(seg,x)&&(matOK(s2,x,e.ph)&&matOK(seg,x,e.ph))&&(pv===null||Math.abs(x-pv)<=MAXLEAP)&&(nx===null||Math.abs(x-nx)<=MAXLEAP))cand.push(x);
         if(cand.length)e.midi=nearest(cand,e.midi); /* 양쪽 코드 모두 메인 음인 곳으로만 — 아니면 그대로 둔다 */
       }
       if(e.midi!==null)pv=e.midi;

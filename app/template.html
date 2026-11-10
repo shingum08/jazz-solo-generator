@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>즉흥 악보 생성기 v0.22.2 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
+<title>즉흥 악보 생성기 v0.23 — 화성 분석 · 타깃음 라인 · 연주자 스타일</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 </script>
 <script>
 /*__PLAYBACK_START__*/
-/* ── Web Audio 재생 엔진 v0.22.2 ──
+/* ── Web Audio 재생 엔진 v0.23 ──
    · 스윙비: WJD 실측(템포별 중앙값 120BPM 0.63 → 280BPM 0.54) + 연주자 프로필 보정
    · 아티큘레이션: 붙임줄 음은 한 소리로, 엇박 8분 살짝 강조(비밥 악센트), 라인 속 낮은 음은 고스트,
      프레이즈 끝음은 길게 + 비브라토, 레가토 겹침
@@ -531,8 +531,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .editpop .popbtns button:hover{border-color:var(--brass);color:var(--brass-deep)}
 .notehead-sel{fill:var(--rose)!important;stroke:var(--rose)!important}
 
-/* v0.22.2 툴바 · 드롭다운 */
-/* ── v0.22.2 코러스 페이지(가로 스크롤 · 스냅) ── */
+/* v0.23 툴바 · 드롭다운 */
+/* ── v0.23 코러스 페이지(가로 스크롤 · 스냅) ── */
 .tbbpm{min-width:170px}
 .tbbpm input[type=range]{width:100%}
 .bpmrow{display:flex;align-items:center;gap:6px}.bpmrow input{flex:1}
@@ -558,7 +558,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .fbbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .fbmsg{font-size:12.5px;color:var(--brass);min-height:1em;margin:4px 0 0}
 
-/* ── 모바일 대응 (v0.22.2) ── */
+/* ── 모바일 대응 (v0.23) ── */
 @media(max-width:880px){
   .toolbar{gap:8px}
   .tb{min-width:calc(50% - 6px)}
@@ -617,13 +617,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .paper:fullscreen .fsplay,.paper.fs .fsplay{display:inline-block}
 .paper:fullscreen .chips,.paper.fs .chips{display:none}
 body.fslock{overflow:hidden}
-.studygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:8px 0 4px}
-.scard{border:1px solid rgba(37,42,34,.25);border-radius:8px;padding:8px 10px;background:rgba(255,255,255,.55)}
-.scard .sch{font-weight:700;font-size:15px;margin-bottom:4px}
-.scard .srow{font-size:12px;color:var(--ink-soft);margin:2px 0}
-.scard .srow span{display:inline-block;min-width:74px;color:#8a5a12;font-family:'JetBrains Mono',monospace;font-size:10.5px}
-.scard .cstaff{margin:6px 0 2px;background:rgba(255,255,255,.5);border-radius:6px;min-height:44px}
-.scard .cstaff svg{max-width:100%}
 .scard.wide{grid-column:1/-1}
 .advgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:16px 0 4px}
 @media(max-width:880px){.toolbar{align-items:stretch}.tb{min-width:45%}}
@@ -632,7 +625,7 @@ body.fslock{overflow:hidden}
 <body>
 <header class="site">
   <div class="wrap">
-    <div class="eyebrow">Concept Prototype · v0.22.2</div>
+    <div class="eyebrow">Concept Prototype · v0.23</div>
     <h1>즉흥 악보 생성기</h1>
     <p class="sub">리얼북 필수 <b style="color:var(--brass);font-weight:500">357곡</b>의 코드 진행 위에 매번 새로운 연습용 솔로를 만듭니다. 곡 검색 · 아티스트 스타일 · 반음 단위 조 변환을 지원합니다.</p>
   </div>
@@ -644,13 +637,13 @@ body.fslock{overflow:hidden}
     <div class="tb grow"><label>곡 <span class="cnt" id="searchCount"></span></label><select id="songSel"></select></div>
     <div class="tb grow"><label>아티스트 스타일</label><select id="styleSel"></select></div>
     <div class="tb"><label>조 변환 (반음)</label><div class="trbox"><button id="btnTrDn" class="trbtn">−</button><span id="trVal">—</span><button id="btnTrUp" class="trbtn">＋</button></div></div>
-    <div class="tb"><label>악보 표시</label><select id="viewSel"><option value="solo" selected>솔로만</option><option value="chart">코드 차트만 (코드톤 음표)</option><option value="both">차트 + 솔로</option><option value="study">학습 보기 (솔로 + 코드톤·스케일)</option></select></div>
+    <div class="tb"><label>악보 표시</label><select id="viewSel"><option value="solo" selected>솔로만</option><option value="both">솔로 + 코드톤 차트</option></select></div>
     <div class="tb"><label>재생</label><select id="playSel"><option value="1" selected>솔로 + 반주</option><option value="0">반주만</option></select></div>
     <div class="tb"><label>악보 악기</label><select id="notSel"><option value="0" selected>콘서트 (C)</option><option value="2">B♭ 테너 색소폰 · 트럼펫</option><option value="9">E♭ 알토 색소폰</option></select></div>
     <div class="tb tbbpm"><label>속도 (BPM) <span class="bpmval" id="bpmVal">145 BPM</span></label><div class="bpmrow"><button type="button" class="bpmstep" data-d="-5" aria-label="5 느리게">−</button><input type="range" id="bpm" min="60" max="320" value="145" step="1"><button type="button" class="bpmstep" data-d="5" aria-label="5 빠르게">＋</button></div></div>
     <div class="tb"><label>코러스</label><select id="chorusSel"><option value="1">1코러스</option><option value="2" selected>2코러스</option><option value="3">3코러스</option><option value="4">4코러스</option></select></div>
     <div class="tb"><label>난이도</label><select id="diffSel"><option value="1">1 · 입문</option><option value="2" selected>2 · 중급</option><option value="3">3 · 심화</option></select></div>
-    <div class="tb"><label>연습 주제</label><select id="topicSel"><option value="auto" selected>자동 (다양하게)</option><option value="ct">코드톤만</option><option value="scale">스케일 한 가지</option><option value="chrom">크로매틱</option><option value="alt">얼터드</option></select></div>
+    <div class="tb"><label>연습 주제</label><select id="topicSel"><option value="auto" selected>자동 (다양하게)</option><option value="ct">코드톤만</option><option value="penta">펜타토닉</option><option value="scale">기본 스케일</option><option value="dom">활용 스케일 (리디안♭7·얼터드 등)</option></select></div>
     <div class="tb btns"><button class="btn primary" id="btnGen">악보 생성</button><button class="btn play" id="btnPlay" disabled>▶ 재생</button><button class="btn ghost" id="btnSave" disabled>♡ 저장</button><button class="btn ghost" id="btnFeedback" title="버그·개선 제안을 GitHub 이슈로 보냅니다">💬 피드백</button></div>
   </div>
   <details class="adv" id="advPanel">
@@ -658,7 +651,7 @@ body.fslock{overflow:hidden}
     <div class="advbody">
     <div class="advgrid">
       <div class="field"><label>반주 스타일</label><select id="feelSel" class="advsel"><option value="auto" selected>자동 (곡에 맞춤)</option><option value="swing">스윙</option><option value="ballad">발라드 (브러시)</option><option value="bossa">보사노바</option><option value="latin">라틴</option><option value="shuffle">블루스 셔플</option><option value="funk">펑크 · R&amp;B</option></select><span class="advnote" id="feelNote"></span></div>
-      <div class="field"><label>솔로 악기 소리</label><select id="toneSel" class="advsel"><option value="tenor" selected>테너 색소폰</option><option value="alto">알토 색소폰</option><option value="trumpet">트럼펫</option><option value="flute">플루트</option><option value="vibes">비브라폰</option><option value="clarinet">클라리넷</option></select><span class="advnote" id="soundNote">실제 악기 녹음 샘플 (처음 재생 때 2~5초 로드)</span></div>
+      <div class="field"><label>솔로 악기 소리</label><select id="toneSel" class="advsel"><option value="tenor">테너 색소폰</option><option value="alto">알토 색소폰</option><option value="trumpet">트럼펫</option><option value="flute">플루트</option><option value="vibes">비브라폰</option><option value="clarinet" selected>클라리넷</option></select><span class="advnote" id="soundNote">실제 악기 녹음 샘플 (처음 재생 때 2~5초 로드)</span></div>
       <div class="field"><label>악기 분류 (음역)</label><div class="seg" id="segInst"></div></div>
       <div class="field"><label>반주 음량 <span class="bpmval" id="bvVal">90%</span></label><input type="range" id="backvol" min="0" max="150" value="90" step="5"></div>
     </div>
@@ -677,14 +670,13 @@ body.fslock{overflow:hidden}
       <span class="m" id="paperMeta"></span>
       <span class="fsctl"><button class="fsplay" id="fsPlay" type="button" aria-label="재생/정지">▶</button><button class="fsbtn" id="btnFull" type="button" aria-label="전체화면" title="악보 전체화면">⛶ 전체화면</button></span>
     </div>
-    <div id="chartWrap" style="display:none"><div class="seclab">CHART · 코드 차트 (코드톤 음표 — 뿌리·3음·5음·7음)</div><div id="chartStaff"></div></div>
+    <div id="chartWrap" style="display:none"><div class="seclab">CHART · 코드톤 차트 (코드 기호 + 뿌리·3·5·7음 음표)</div><div id="chartStaff"></div></div>
     <div id="soloWrap">
       <div class="chnav" id="chNav"></div>
       <div class="chpages" id="chPages">
         <div class="chpage" data-ch="0"><div class="seclab sololab">SOLO · 1코러스</div><div id="staff"><div class="empty">위에서 곡을 고르면<br>이 종이 위에 새로운 솔로가 쓰입니다.</div></div></div>
       </div>
     </div>
-    <div id="studyWrap" style="display:none"></div>
     <div class="chips" id="chips"></div>
     <div class="editpop" id="editPop"></div>
   </div>
@@ -719,8 +711,8 @@ body.fslock{overflow:hidden}
 
 <section class="how">
   <div class="wrap">
-    <h2>v0.22.2 엔진이 한 소절을 만드는 순서</h2>
-    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.22.2는 이 순서를 그대로 따릅니다.</p>
+    <h2>v0.23 엔진이 한 소절을 만드는 순서</h2>
+    <p class="lead">v0.11까지는 "지금 이 코드에 어울리는 음"을 한 음씩 확률로 골랐습니다. 이 방식에서는 라인에 방향이 생기지 않습니다. 실제 연주자는 <b style="color:var(--txt)">다음 코드에서 어디에 도착할지</b>를 먼저 정하고 그쪽으로 걸어갑니다. v0.23는 이 순서를 그대로 따릅니다.</p>
     <div class="layers">
       <div class="layer"><div class="n">STEP 1 · 화성 분석</div><h4>코드의 기능 읽기</h4><p>D7→Gm이면 "단조로 가는 Ⅴ" → ♭9·♭13 사용. G♭7→F면 트라이톤 대리 → 리디안 ♭7. 해결되는 maj7은 Ⅰ, Ⅳ 자리는 리디안. 같은 7th 코드라도 가는 곳에 따라 스케일이 달라집니다.</p></div>
       <div class="layer"><div class="n">STEP 2 · 호흡</div><h4>프레이즈·쉼 계획</h4><p>연주자별 실측 프레이즈 길이와 쉼 길이 분포로 호흡을 정하고, 8마디 형식 경계 직전에 종지하도록 맞춥니다. 목관은 최대 2마디마다 숨을 쉽니다.</p></div>
@@ -745,8 +737,8 @@ body.fslock{overflow:hidden}
 </footer>
 
 <script id="engine">
-/* ═══════════ 음악 엔진 v0.22.2 (UI와 분리 · 순수 로직) ═══════════
-   v0.11 → v0.22.2 핵심 변경
+/* ═══════════ 음악 엔진 v0.23 (UI와 분리 · 순수 로직) ═══════════
+   v0.11 → v0.23 핵심 변경
    ① 화성 분석: 코드 종류만이 아니라 "기능"을 읽는다 (Ⅱ·Ⅴ→장조/단조·트라이톤 대리·Ⅳ 리디안·토닉 마이너)
       → 코드마다 코드-스케일·텐션·가이드톤(3·7음)을 따로 배정
    ② 타깃음 라인: 코드가 바뀌는 다운비트에 가이드톤을 먼저 정하고, 그 앞 1~2음을
@@ -1454,12 +1446,12 @@ STYLE_DATA.cells=STYLE_DATA.cells.concat(CURATED_CELLS.map((c,i)=>Object.assign(
 </script>
 
 <script>
-/* ═══════════ UI · 재생 · 저장 (v0.22.2) ═══════════ */
+/* ═══════════ UI · 재생 · 저장 (v0.23) ═══════════ */
 'use strict';
 const $=s=>document.querySelector(s);
 const KEYNAMES=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
 const GRP={'스윙':'미디엄/업템포 스윙','블루스':'블루스 & 리듬 체인지','라틴':'보사노바 & 라틴','발라드':'재즈 발라드','모달':'모달·쿨·하드밥','비밥·왈츠':'비밥·왈츠·기타 필수곡','연습':'연습용 진행'};
-const cur={selProg:'blue-bossa',trUser:0,selDiff:2,selInst:'wind',selTrans:0,useLicks:true,useGroups:true,style:'all',tone:'tenor',topic:'auto',themeOn:true,themeCh:'first',feel:'auto',solo:null,abc:'',audio:null,saved:[],view:'solo',playSolo:true,chorus:2};
+const cur={selProg:'blue-bossa',trUser:0,selDiff:2,selInst:'wind',selTrans:0,useLicks:true,useGroups:true,style:'all',tone:'clarinet',topic:'auto',themeOn:true,themeCh:'first',feel:'auto',solo:null,abc:'',audio:null,saved:[],view:'solo',playSolo:true,chorus:2};
 
 /* ── 곡 선택 박스 + 검색 ── */
 const songSel=$('#songSel');
@@ -1554,7 +1546,7 @@ function themeQuoteFor(c,nCh){
 }
 $('#themeOn').addEventListener('change',()=>{cur.themeOn=$('#themeOn').checked;const was=!!cur.audio;stopIfPlaying();regen();if(was){playAll();$('#btnPlay').textContent='■ 정지'}});
 $('#themeCh').addEventListener('change',()=>{cur.themeCh=$('#themeCh').value;regen()});
-const TOPIC_L={ct:'코드톤',scale:'스케일',chrom:'크로매틱',alt:'얼터드'};
+const TOPIC_L={ct:'코드톤',penta:'펜타토닉',scale:'기본 스케일',dom:'활용 스케일',chrom:'크로매틱',alt:'얼터드'};
 $('#topicSel').addEventListener('change',e=>{cur.topic=e.target.value;const was=!!cur.audio;stopIfPlaying();regen();if(was){playAll();$('#btnPlay').textContent='■ 정지'}});
 /* ── 전체화면: Fullscreen API, 지원 안 되는 기기(iOS 사파리)는 화면 덮기 ── */
 function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)||$('#paper').classList.contains('fs')}
@@ -1630,7 +1622,7 @@ function headAbc(prog,tr){
       const bi=i+j;let lab='';
       if(bi%P===0&&secs[bi/P])lab='"^['+secs[bi/P]+']"';
       const half=b.length>1?(bpb===5?[3,2]:[Math.ceil(bpb/2),Math.floor(bpb/2)]):[bpb];
-      const exact={},letter={};   /* 마디 안 임시표 지속(v0.22.2 코드톤 음표) */
+      const exact={},letter={};   /* 마디 안 임시표 지속(v0.23 코드톤 음표) */
       let s=' '+lab;
       b.forEach((c,k)=>{
         s+='"'+chordSymbol(c.root,c.type)+'"';
@@ -1662,45 +1654,6 @@ songSel.onchange=()=>{
 $('#btnGen').onclick=()=>gen(true);
 setTimeout(()=>{try{updFeelNote();if(typeof fetch==='function')prefetchSamples(currentFeel(),cur.tone)}catch(e){console.error(e)}},0);
 
-/* v0.22.2 학습 보기 — 곡의 코드별 코드톤·스케일(모드 이름) 카드 + 테마 표시 */
-function updStudy(){
-  const sw=$('#studyWrap');if(!sw)return;
-  if(cur.view!=='study'||!cur.soloBase){sw.style.display='none';return}
-  sw.style.display='block';
-  let h='<div class="seclab">STUDY · 이 곡의 코드톤 · 스케일 · 테마</div>';
-  const q=cur.solos&&cur.solos[0]&&cur.solos[0].quote;
-  if(q&&cur.solos[0].bars){
-    const rows=[];
-    for(let b=q.bar;b<Math.min(cur.solos[0].bars.length,q.bar+q.bars);b++){
-      rows.push('<b>'+(b+1)+'마디</b> '+cur.solos[0].bars[b].notes.map(n=>n.midi===null?'쉼':noteName(n.midi)).join(' '));
-    }
-    h+='<div class="studygrid"><div class="scard wide"><div class="sch">🎵 테마 (앱이 코드톤으로 만든 가이드 멜로디 · 원곡 멜로디 아님)</div>'+rows.map(r=>'<div class="srow">'+r+'</div>').join('')+'<div class="srow">솔로 속에 이 테마가 인용됩니다 — 함께 부르거나 연주해 보세요.</div></div></div>';
-  }
-  const seen={},cards=[];
-  barChords(SONGDB[cur.selProg],songKeyPc()).forEach(bar=>bar.forEach(c=>{
-    const k=c.root+':'+c.type;if(seen[k]||!CHORD_TYPES[c.type])return;seen[k]=1;
-    const T=CHORD_TYPES[c.type];
-    cards.push('<div class="scard"><div class="sch">'+chordSymbol(c.root,c.type)+'</div>'
-      +'<div class="cstaff" data-c="'+c.root+':'+c.type+'"></div>'
-      +'<div class="srow"><span>코드톤</span>'+T.iv.map(r=>pcName(mod12(c.root+r))).join(' ')+'</div>'
-      +'<div class="srow"><span>스케일</span>'+T.sname+'</div>'
-      +'<div class="srow"><span>음</span>'+T.scale.map(r=>pcName(mod12(c.root+r))).join(' ')+'</div></div>');
-  }));
-  h+='<div class="studygrid">'+cards.join('')+'</div><p class="hint">툴바의 「연습 주제」를 고르면 솔로가 그 소재만으로 만들어집니다 — 코드톤만 · 스케일 한 가지 · 크로매틱 · 얼터드.</p>';
-  sw.innerHTML=h;
-  /* v0.22.2 코드톤 오선지 — 뿌리·3·5·7음을 실제 음표로 표시 */
-  if(typeof ABCJS!=='undefined')sw.querySelectorAll('.cstaff').forEach(el=>{
-    const pr=el.getAttribute('data-c').split(':');
-    try{ABCJS.renderAbc(el,toneStaffAbc(+pr[0],pr[1]),{scale:1,paddingtop:0,paddingbottom:0,paddingleft:2,paddingright:0})}catch(e){console.error(e)}
-  });
-}
-function chordTone4(rootPc,type){const b=rootPc>6?48+rootPc:60+rootPc;return CHORD_TYPES[type].iv.map(r=>b+r)}
-function toneStaffAbc(rootPc,type){
-  const T=CHORD_TYPES[type],tones=chordTone4(rootPc,type);
-  let s='X:1\nM:4/4\nL:1/4\nK:C\n"'+chordSymbol(rootPc,type)+'"';
-  tones.forEach(m=>{const p=spellParts(m,rootPc,T.scale);s+=(p.acc||'')+p.name+' '});
-  return s+'|]';
-}
 function renderSheet(){
   const p=$('#paper');
   p.classList.remove('deal');void p.offsetWidth;p.classList.add('deal');
@@ -1708,9 +1661,7 @@ function renderSheet(){
   $('#paperTitle').textContent=s.name;
   const kOrig=keyLabel(origKey(),0),kNow=keyLabel(songKeyPc(),cur.trUser);
   $('#paperMeta').textContent=(cur.trUser?kNow+' (원곡 '+kOrig+')':kNow)+(cur.selTrans?' · '+(cur.selTrans===9?'E♭ 악기 기보':'B♭ 악기 기보'):'')+' · '+s.bpm+' BPM 기본 · '+STYLE_DATA.profiles[cur.style].label+' · 난이도 '+cur.selDiff+' · '+INSTRUMENTS.find(x=>x.id===cur.selInst).name+(cur.topic&&cur.topic!=='auto'?' · 주제 '+TOPIC_L[cur.topic]:'')+' · 반주 '+FEEL_LABEL[currentFeel()]+(cur.solo&&cur.solo.quote?' · 테마 인용 '+(cur.solo.quote.bar+1)+'~'+(cur.solo.quote.bar+cur.solo.quote.bars)+'마디':'');
-  $('#chartWrap').style.display=cur.view==='solo'||cur.view==='study'?'none':'block';
-  $('#soloWrap').style.display=cur.view==='chart'?'none':'block';
-  updStudy();
+  $('#chartWrap').style.display=cur.view==='both'?'block':'none';
   if(cur.view!=='solo'&&typeof ABCJS!=='undefined'){
     const cs=$('#chartStaff');cs.innerHTML='';
     ABCJS.renderAbc(cs,cur.chartAbc,{responsive:'resize',paddingtop:0,paddingbottom:0,paddingleft:0,paddingright:0});
@@ -1876,7 +1827,7 @@ function popAct(act){
 /* ── 피드백: 입력창 → GitHub 이슈(곡·설정 자동 첨부) 또는 내용 복사 ── */
 function fbInfo(){
   const so=songSel.selectedOptions&&songSel.selectedOptions[0]?songSel.selectedOptions[0].textContent:'-';
-  return ['버전: v0.22.2','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
+  return ['버전: v0.23','곡: '+so,'시드: '+(cur.seed||'-'),'BPM: '+$('#bpm').value,'코러스: '+(cur.chorus||1),'악보 표시: '+cur.view,'조 이조: '+cur.trUser,'난이도: '+cur.selDiff,'스타일: '+cur.style,'악기/톤: '+cur.selInst+'/'+cur.tone,'반주: '+currentFeel(),'주제: '+(TOPIC_L[cur.topic]||'자동'),'테마 인용: '+(cur.themeOn?cur.themeCh:'끔'),'브라우저: '+navigator.userAgent].join('\n');
 }
 $('#btnFeedback').onclick=()=>{$('#fbModal').style.display='flex';$('#fbText').focus();$('#fbMsg').textContent=''};
 $('#fbClose').onclick=()=>{$('#fbModal').style.display='none'};

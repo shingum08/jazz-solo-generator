@@ -43,7 +43,7 @@ def tok_str(c):
     return f"{c['deg']}:{c['q']}" + (f"/{c['bass']}" if c['bass'] is not None else '')
 
 # ═══════════ 역할 정하기 ═══════════
-MELODIC = ('verse', 'pre', 'chorus', 'post', 'bridge')
+MELODIC = ('verse', 'pre', 'chorus', 'post', 'bridge', 'phrase')   # phrase = 구조 라벨 없는 리드시트의 8마디 창
 def assign_roles(secs, base_role):
     """base_role(L) → intro·outro·inst·verse·chorus·post·bridge 또는 None(그 밖의 선율 구간).
     그 밖의 선율 구간은 앞을 보고 정한다: 가장 가까운 벌스·후렴 중 벌스가 앞에 있으면(또는 곡 처음이면) 프리코러스
@@ -289,6 +289,59 @@ def load_chordo(path, which):
     print(which, 'Chordonomicon 대상', n_all, '사용', len(out), file=sys.stderr)
     return out
 
+# ═══════════ 퍼블릭 도메인: OpenEWLD 리드시트 ═══════════
+H_KIND = {'major': 'M', 'minor': 'm', 'dominant-seventh': '7', 'major-seventh': 'M7', 'minor-seventh': 'm7', 'diminished': 'dim', 'diminished-seventh': 'dim7',
+          'half-diminished-seventh': 'm7b5', 'augmented': 'aug', 'suspended-fourth': 'sus4', 'suspended-second': 'sus2', 'major-sixth': '6', 'minor-sixth': 'm6',
+          'dominant-ninth': '9', 'major-ninth': 'M9', 'minor-ninth': 'm9', 'minor-major-seventh': 'mM7', 'dominant-11th': '11', 'minor-11th': 'm11', 'dominant-13th': '13',
+          'augmented-seventh': 'aug', 'power': 'M', 'seventh-flat-five': '7', 'augmented-ninth': '9', 'suspended-fourth-seventh': '7sus4'}
+def load_pd(root):
+    """OpenEWLD(퍼블릭 도메인 리드시트) 중 4/4·2/2이고, 저작자 모두 1962년 이전 사망(한국 기준 보호기간 만료)이거나 전래곡.
+    구조 라벨이 없으므로 8마디 창(role='phrase')으로 나눈다. 템포 정보가 없어 리듬 통계는 '보통 빠르기'로 둔다."""
+    import sqlite3, music21 as m21
+    db = sqlite3.connect(os.path.join(root, 'OpenEWLD.db'))
+    yr = lambda v: (lambda m: int(m.group(1)) if m else None)(re.search(r'(1[89]\d\d|20\d\d)', str(v or '')))
+    death = {r[0]: yr(r[2]) for r in db.execute('select * from authors')}
+    authors = collections.defaultdict(list)
+    for wid, a in db.execute('select * from work_author'): authors[wid].append(a)
+    songs = []; skipped = collections.Counter()
+    for wid, title, fp, path, metric, ton in db.execute('select w.id,w.title,w.first_performance_date,w.path_leadsheet,f.metric,f.tonality from works w left join features f on f.id=w.id'):
+        # 한국 저작권법 기준: 저작자 모두 1962년 이전 사망이면 보호기간 만료(1963.6.30 이전 사망 + 구법 50년). 전래곡은 저작자 없음.
+        ds = [death.get(a) for a in authors[wid]]
+        trad = all('Traditional' in a for a in authors[wid]) and authors[wid]
+        if not (trad or (ds and all(d is not None and d <= 1962 for d in ds))): skipped['저작권 기준'] += 1; continue
+        if metric not in ('4/4', '2/2') or not ton: skipped['박자·조'] += 1; continue
+        try: sc = m21.converter.parse(os.path.join(root, path))
+        except Exception: skipped['읽기'] += 1; continue
+        tn, mode = ton.split()[0], ton.split()[-1]
+        tpc = m21.pitch.Pitch(tn.replace('-', 'b') if len(tn) > 1 else tn).pitchClass
+        ref = tpc if mode == 'major' else (tpc + 3) % 12
+        mel = []; ch = []; bar = 0; ok = True
+        for i, m in enumerate(sc.parts[0].getElementsByClass('Measure')):
+            ql = m.duration.quarterLength
+            if i == 0 and ql < 4: base = -int(round(ql * 4))   # 못갖춘마디: 0마디 앞에 놓는다
+            elif ql != 4: ok = False; break
+            else: base = bar * 16; bar += 1
+            for e in m.notesAndRests:
+                t = base + int(round(e.offset * 4)); d = int(round(e.duration.quarterLength * 4))
+                if isinstance(e, m21.harmony.ChordSymbol):
+                    try:
+                        r = e.root().pitchClass; b = e.bass().pitchClass if e.bass() is not None else r
+                        q = H_KIND.get(e.chordKind, 'm' if 'minor' in (e.chordKind or '') else 'M')
+                        c = {'deg': (r - ref) % 12, 'q': q, 'bass': None if b == r else (b - r) % 12}
+                        if ch and ch[-1]['t'] == max(0, t): ch[-1]['c'] = c
+                        else: ch.append({'t': max(0, t), 'd': 0, 'c': c})
+                    except Exception: pass
+                elif isinstance(e, m21.note.Note) and d > 0:
+                    if e.tie is not None and e.tie.type in ('stop', 'continue') and mel: mel[-1]['d'] += d; continue
+                    mel.append({'t': t, 'd': d, 'p': e.pitch.midi - ref})
+        if not ok or bar < 8 or len(ch) < 4 or len(mel) < 16: skipped['형식'] += 1; continue
+        for i in range(len(ch)): ch[i]['d'] = (ch[i + 1]['t'] if i + 1 < len(ch) else bar * 16) - ch[i]['t']
+        ch = [c for c in ch if c['d'] > 0]
+        secs = [{'L': 'P%d' % (k // 8), 'b0': k, 'n': min(8, bar - k), 'role': 'phrase'} for k in range(0, bar, 8) if bar - k >= 4]
+        songs.append({'id': 'pd%d' % wid, 'mode': mode, 'tempo': 100, 'secs': secs, 'mel': mel, 'ch': ch, 'len': bar * 16})
+    print('퍼블릭 도메인 리드시트 사용', len(songs), '제외', dict(skipped), file=sys.stderr)
+    return songs
+
 # ═══════════ 통계 ═══════════
 ROLE_R = lambda role: 'B' if role in ('chorus', 'post') else ('A' if role == 'verse' else 'C')
 tempo_cls = lambda T: 'slow' if T < 80 else ('mid' if T < 110 else 'fast')
@@ -324,7 +377,7 @@ def stats_timed(songs):
         for x in s['secs']:
             if x['role'] in ('verse', 'chorus'): by[x['role']] += [m['p'] for m in mel_in(s, x['b0'], x['n'])]
         if len(by['verse']) > 8 and len(by['chorus']) > 8: reg_diff.append(st.mean(by['chorus']) - st.mean(by['verse']))
-    S['register_chorus_minus_verse'] = {'median': st.median(reg_diff), 'q': q3(reg_diff)}
+    S['register_chorus_minus_verse'] = {'median': st.median(reg_diff), 'q': q3(reg_diff)} if reg_diff else None
 
     big = collections.Counter(); dur = collections.Counter(); prog = collections.defaultdict(collections.Counter)
     for s in songs:
@@ -349,7 +402,32 @@ def stats_timed(songs):
             prog[x['role']][' '.join(seq)] += 1
     S['chord_bigram'] = [[a, b, n] for (a, b), n in big.most_common(600) if n >= 2]
     S['chord_dur16'] = {str(k): v for k, v in dur.most_common(10)}
-    S['section_progressions'] = {r: [[p, n] for p, n in c.most_common(60)] for r, c in prog.items()}
+    S['section_progressions'] = {r: [[p, n] for p, n in c.most_common(60)] for r, c in prog.items() if r != 'phrase'}
+    # ── 프레이즈 끝(종지): 선율 구간을 8마디 창으로 나눠 마지막 2마디(반마디 4개) 코드와 마지막 반마디 코드.
+    #    창 끝이 구간 끝이면 'end', 16마디 구간의 8마디째면 'mid'. 4~7마디 구간도 마지막 2마디를 본다.
+    cad = collections.defaultdict(collections.Counter); cad_any = collections.defaultdict(collections.Counter); end_ok = []; half4 = collections.Counter()
+    for s in songs:
+        ca = s['chord_at']
+        for x in s['secs']:
+            if x['role'] not in MELODIC or x['n'] < 4: continue
+            for w0 in range(0, x['n'], 8):
+                wn = min(8, x['n'] - w0)
+                if wn < 4: continue
+                end = (x['b0'] + w0 + wn) * 16
+                toks = [ca(end - 32 + 8 * h) for h in range(4)]
+                if any(t is None for t in toks): continue
+                f = ' '.join(tok_str(t) for t in toks)
+                kind = 'end' if w0 + wn >= x['n'] else 'mid'
+                cad[x['role'] + '_' + kind + '_' + s['mode']][f] += 1; cad_any[s['mode']][f] += 1
+                last = toks[-1]
+                end_ok.append(int(last['deg'] in ((9, 4) if s['mode'] == 'minor' else (0, 7))))
+                if wn == 8:
+                    h = ca((x['b0'] + w0 + 4) * 16 - 8)
+                    if h: half4[tok_str(h)] += 1
+    S['cadence_formulas'] = {k: [[f, n] for f, n in c.most_common(40)] for k, c in cad.items() if sum(c.values()) >= 20}
+    for md, c in cad_any.items(): S['cadence_formulas']['any_' + md] = [[f, n] for f, n in c.most_common(60)]
+    S['phrase_end_tonic_dominant'] = st.mean(end_ok) if end_ok else None
+    S['bar4_chord'] = dict(half4.most_common(12))
 
     bar_rhy = collections.defaultdict(collections.Counter); npb = collections.defaultdict(list); ph_first = collections.Counter()
     ivs = collections.Counter(); deg_strong = collections.Counter(); deg_weak = collections.Counter(); final_deg = collections.Counter()
@@ -425,7 +503,7 @@ def stats_timed(songs):
         for x in s['secs']:
             if x['b0'] * 16 <= f < (x['b0'] + x['n']) * 16: pk_role[x['role']] += 1
         pk_count.append(sum(1 for x in s['secs'] if x['role'] in MELODIC and any(m['p'] >= top - 1 for m in mel_in(s, x['b0'], x['n']))))
-    S['peak'] = {'first_pos_q': q3(pk_pos), 'role': dict(pk_role.most_common(6)), 'sections_touching_top_median': st.median(pk_count)}
+    S['peak'] = {'first_pos_q': q3(pk_pos), 'role': dict(pk_role.most_common(6)), 'sections_touching_top_median': st.median(pk_count) if pk_count else None}
     for s in songs: s.pop('chord_at', None)
     return S
 
@@ -444,13 +522,22 @@ def stats_untimed(items):
                 seen.add(s['L']); loops[s['role']][' '.join(t[:8])] += 1
     S['form_templates'] = [[json.loads(t), c] for t, c in forms.most_common(150)]
     S['section_loops'] = {r: [[p, n] for p, n in c.most_common(80)] for r, c in loops.items()}
+    ends = collections.defaultdict(collections.Counter); end_ok = []
+    for x in items:
+        for s in x['secs']:
+            t = s['tok']
+            if s['role'] in MELODIC and len(t) >= 3:
+                ends[s['role'] + '_' + x['mode']][' '.join(t[-2:])] += 1
+                d = int(t[-1].split(':')[0]); end_ok.append(int(d in ((9, 4) if x['mode'] == 'minor' else (0, 7))))
+    S['section_endings'] = {r: [[p, n] for p, n in c.most_common(40)] for r, c in ends.items()}
+    S['section_end_tonic_dominant'] = st.mean(end_ok) if end_ok else None
     S['chord_bigram'] = [[a, b, n] for (a, b), n in big.most_common(600) if n >= 2]
     S['loop_len'] = dict(collections.Counter(min(8, len(s['tok'])) for x in items for s in x['secs'] if s['role'] in MELODIC).most_common())
     return S
 
 def merge_untimed(S, U):
     """시간 있는 자료(S)에 박자 없는 코드표(U)를 더한다: 형식 열은 시간 있는 자료만, 루프·전이는 U"""
-    S['section_loops'] = U['section_loops']; S['loop_len'] = U['loop_len']
+    S['section_loops'] = U['section_loops']; S['loop_len'] = U['loop_len']; S['section_endings'] = U['section_endings']; S['section_end_tonic_dominant'] = U['section_end_tonic_dominant']
     agg = collections.Counter({(a, b): n for a, b, n in S['chord_bigram']})
     tot_s = sum(agg.values()) or 1; tot_u = sum(n for _, _, n in U['chord_bigram']) or 1
     for a, b, n in U['chord_bigram']: agg[(a, b)] += n * tot_s / tot_u   # 두 자료를 같은 비중으로
@@ -461,7 +548,7 @@ def merge_untimed(S, U):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pop909', required=True); ap.add_argument('--rwc', required=True); ap.add_argument('--rwc-meta', required=True)
-    ap.add_argument('--rwc-chords', required=True); ap.add_argument('--chordo', required=True)
+    ap.add_argument('--rwc-chords', required=True); ap.add_argument('--chordo', required=True); ap.add_argument('--openewld', required=True)
     a = ap.parse_args()
     cn_songs = load_pop909(a.pop909)
     jp_songs = load_rwc(a.rwc, a.rwc_meta, a.rwc_chords)
@@ -469,19 +556,23 @@ def main():
     cn = stats_timed(cn_songs); cn['source'] = 'POP909 (Music X Lab, MIT) + 구조 라벨 (Dai et al., MIT)'; cn['license'] = 'MIT'
     jp = merge_untimed(stats_timed(jp_songs), stats_untimed(jp_items))
     jp['source'] = 'RWC 팝 DB 일본어 곡 + AIST 주석 (AIST, CC BY-NC 4.0) + Chordonomicon j-pop·애니 코드표 (CC BY-NC 4.0)'; jp['license'] = 'CC BY-NC 4.0'
+    pd = stats_timed(load_pd(a.openewld)); pd['source'] = 'OpenEWLD 퍼블릭 도메인 리드시트 (저작자 모두 1962년 이전 사망 또는 전래곡 — 한국 기준 보호기간 만료)'; pd['license'] = '퍼블릭 도메인'
+    for k in ('form_templates', 'section_bars', 'register_chorus_minus_verse', 'tempo', 'peak', 'phrase_bars'): pd.pop(k, None)   # 구조·템포 정보 없음
     kr = stats_untimed(kr_items); kr['source'] = 'Chordonomicon k-pop·korean 코드표 (Kantarelis et al., CC BY-NC 4.0)'; kr['license'] = 'CC BY-NC 4.0'
     out = {'version': 2, 'note': '통계만 수록, 원곡 음표열·코드열 없음. kr·jp 통계는 CC BY-NC 4.0 자료에서 나왔다(비상업).',
-           'priority': {'kr': 0.6, 'jp': 0.3, 'cn': 0.1}, 'corpora': {'kr': kr, 'jp': jp, 'cn': cn}}
+           'priority': {'kr': 0.6, 'jp': 0.3, 'cn': 0.1, 'pd': 0.1}, 'corpora': {'kr': kr, 'jp': jp, 'cn': cn, 'pd': pd}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False)
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('/* 생성 파일 — tools/analyze_pop.py 산출물. 손으로 고치지 말 것. 통계만 수록. 출처·라이선스: DATA-SOURCES.md (kr·jp = CC BY-NC 4.0, cn = MIT) */\n')
         f.write('var POP_STATS=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n')
-    for name, S in (('kr', kr), ('jp', jp), ('cn', cn)):
+    for name, S in (('kr', kr), ('jp', jp), ('cn', cn), ('pd', pd)):
         print(f'── {name}', S['source'])
-        for k in ['n_songs', 'n_chord_sheets', 'tempo', 'minor_share', 'register_chorus_minus_verse', 'notes_per_bar', 'chordtone_strong', 'interval_shares', 'repeat', 'peak', 'loop_len']:
+        for k in ['n_songs', 'n_chord_sheets', 'tempo', 'minor_share', 'register_chorus_minus_verse', 'notes_per_bar', 'chordtone_strong', 'interval_shares', 'repeat', 'peak', 'loop_len', 'phrase_end_tonic_dominant', 'section_end_tonic_dominant']:
             if k in S: print(' ', k, json.dumps(S[k], ensure_ascii=False)[:240])
-        print('  form top', [(' '.join(f'{L}{n}' for L, n, _ in t), c) for t, c in S['form_templates'][:4]])
+        print('  form top', [(' '.join(f'{L}{n}' for L, n, _ in t), c) for t, c in S.get('form_templates', [])[:4]])
+        if 'cadence_formulas' in S: print('  cadence', {k: v[:3] for k, v in S['cadence_formulas'].items() if k in ('chorus_end_major', 'verse_end_major', 'chorus_end_minor', 'phrase_end_major', 'any_major', 'any_minor')})
+        if 'section_endings' in S: print('  endings', {k: v[:3] for k, v in S['section_endings'].items() if k in ('chorus_major', 'chorus_minor')})
         for r in ('verse', 'chorus', 'pre'):
             if r in S.get('section_loops', {}): print('  loops', r, S['section_loops'][r][:3])
             if r in S.get('section_progressions', {}): print('  prog', r, S['section_progressions'][r][:2])

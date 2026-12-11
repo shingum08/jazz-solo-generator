@@ -136,7 +136,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .foot{font-size:13px;color:var(--mute);padding-top:0}
 .foot a{color:inherit}
 </style>
-<footer class="band foot"><div class="wrap">데이터(통계만 수록): 한국·일본 코드표 <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> (Kantarelis 외, CC BY-NC 4.0) · 일본 <a href="https://github.com/rwc-music/rwc-annotations">RWC 팝 DB</a>와 AIST 주석 (AIST, CC BY-NC 4.0) · 중국 <a href="https://github.com/music-x-lab/POP909-Dataset">POP909</a> (Music X Lab, MIT)과 <a href="https://github.com/Dsqvival/hierarchical-structure-analysis">구조 라벨</a> (Dai 외, MIT). 한국·일본 통계는 비상업 라이선스라 상업용으로 쓸 때는 참고 자료를 ‘중국만’으로 두세요. 악기 소리: <a href="https://github.com/gleitz/midi-js-soundfonts">midi-js-soundfonts</a> (FluidR3_GM CC BY 3.0 · MusyngKite CC BY-SA 3.0), 받을 수 없으면 내장 신스.</div></footer>
+<footer class="band foot"><div class="wrap">데이터(통계만 수록): 한국·일본 코드표 <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> (Kantarelis 외, CC BY-NC 4.0) · 일본 <a href="https://github.com/rwc-music/rwc-annotations">RWC 팝 DB</a>와 AIST 주석 (AIST, CC BY-NC 4.0) · 중국 <a href="https://github.com/music-x-lab/POP909-Dataset">POP909</a> (Music X Lab, MIT)과 <a href="https://github.com/Dsqvival/hierarchical-structure-analysis">구조 라벨</a> (Dai 외, MIT). 퍼블릭 도메인 <a href="https://github.com/00sapo/OpenEWLD">OpenEWLD</a> 리드시트(저작자 모두 1962년 이전 사망 또는 전래곡). 한국·일본 통계는 비상업 라이선스라 상업용으로 쓸 때는 참고 자료를 ‘상업용’으로 두세요. 악기 소리: <a href="https://github.com/gleitz/midi-js-soundfonts">midi-js-soundfonts</a> (FluidR3_GM CC BY 3.0 · MusyngKite CC BY-SA 3.0), 받을 수 없으면 내장 신스.</div></footer>
 
 <script id="engine">/*__ENGINE__*/</script>
 <script>
@@ -153,7 +153,7 @@ const EXAMPLES=[
   ['제이팝 밴드','청량한 제이팝 밴드 사운드, 여름 오후']];
 const ex=$('#examples');for(const[l,p]of EXAMPLES){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=l;b.addEventListener('click',()=>{$('#prompt').value=p;make()});ex.append(b)}
 for(const[id,g]of Object.entries(G)){const o=new Option(g.name,id);$('#oGenre').append(o)}
-const pct=w=>[['kr','한'],['jp','일'],['cn','중']].filter(([k])=>w[k]).map(([k,l])=>l+Math.round(w[k]*10)).join('·');
+const pct=w=>[['kr','한'],['jp','일'],['cn','중'],['pd','공']].filter(([k])=>w[k]).map(([k,l])=>l+Math.round(w[k]*10)).join('·');
 for(const[id,r]of Object.entries(ss.REFS))$('#oRef').append(new Option(r.name+' ('+pct(r.w)+')',id));
 const KN=['C','C♯/D♭','D','E♭','E','F','F♯/G♭','G','A♭','A','B♭','B'];KN.forEach((k,i)=>$('#oKey').append(new Option(k,String(i))));
 try{const sv=JSON.parse(localStorage.getItem('songsketch.v1')||'null');if(sv&&typeof sv.prompt==='string')$('#prompt').value=sv.prompt}catch(_){}
@@ -231,7 +231,8 @@ function renderChart(){
     ['최고음이 처음 나오는 위치',Math.round(dg.topFirstPos*100)+'%',Math.round(ref.topFirstPos*100)+'%'],
     ['최고음에 닿는 섹션 수',String(dg.topSections),String(ref.topSections)],
     ['반음 진행 비율',dg.semitone==null?'—':Math.round(dg.semitone*100)+'%',Math.round(ref.semitone*100)+'%'],
-    ['같은 음 반복 비율',dg.repeatNote==null?'—':Math.round(dg.repeatNote*100)+'%',Math.round(ref.repeatNote*100)+'%']];
+    ['같은 음 반복 비율',dg.repeatNote==null?'—':Math.round(dg.repeatNote*100)+'%',Math.round(ref.repeatNote*100)+'%'],
+    ['프레이즈 끝(8마디째)이 으뜸·딸림화음',dg.phraseEnd==null?'—':Math.round(dg.phraseEnd*100)+'%',ref.phraseEnd==null?'—':Math.round(ref.phraseEnd*100)+'%']];
   for(const r of rows){const tr=document.createElement('tr');for(const c of r){const td=document.createElement('td');td.textContent=c;tr.append(td)}tb.append(tr)}
 }
 

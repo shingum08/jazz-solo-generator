@@ -20,10 +20,10 @@ for(const ref of REFS)for(const genre of Object.keys(SS.GENRES))for(const length
 console.log('songs',n,'errors',errs);
 const med=a=>{a=a.filter(x=>x!==null&&x!==undefined&&!isNaN(x)).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
 const f=(x,d=2)=>x===null?'—':x.toFixed(d);
-console.log('참고'.padEnd(20),'음/마디 강박CT 후렴-벌스 반복마디 최고음위치 최고음섹션 반음진행 같은음');
+console.log('참고'.padEnd(20),'음/마디 강박CT 후렴-벌스 반복마디 최고음위치 최고음섹션 반음진행 같은음 프레이즈끝I·V');
 for(const ref of REFS){const r=SS.stats(ref);
-  console.log(('['+SS.REFS[ref].name+' 실측]').padEnd(20),f(r.notes_per_bar.B_mid),f(r.chordtone_strong),f(r.register_chorus_minus_verse.median,1),f(r.repeat.same_letter_bar_exact),f(r.peak.first_pos_q[1]),String(Math.round(r.peak.sections_touching_top_median)).padStart(3),f(r.interval_shares.semitone,3),f(r.interval_shares.repeat,3));
-  for(const [k,v] of Object.entries(agg))if(k.startsWith(ref+'/'))console.log(('  '+k.slice(ref.length+1)).padEnd(20),f(med(v.map(d=>d.notesPerBar))),f(med(v.map(d=>d.chordtoneStrong))),f(med(v.map(d=>d.chorusMinusVerse)),1),f(med(v.map(d=>d.repeatExact))),f(med(v.map(d=>d.topFirstPos))),String(med(v.map(d=>d.topSections))).padStart(3),f(med(v.map(d=>d.semitone)),3),f(med(v.map(d=>d.repeatNote)),3));
+  console.log(('['+SS.REFS[ref].name+' 실측]').padEnd(20),f(r.notes_per_bar.B_mid),f(r.chordtone_strong),f((r.register_chorus_minus_verse||{}).median??null,1),f(r.repeat.same_letter_bar_exact),f(r.peak.first_pos_q[1]),String(Math.round(r.peak.sections_touching_top_median)).padStart(3),f(r.interval_shares.semitone,3),f(r.interval_shares.repeat,3),f(r.phrase_end_tonic_dominant));
+  for(const [k,v] of Object.entries(agg))if(k.startsWith(ref+'/'))console.log(('  '+k.slice(ref.length+1)).padEnd(20),f(med(v.map(d=>d.notesPerBar))),f(med(v.map(d=>d.chordtoneStrong))),f(med(v.map(d=>d.chorusMinusVerse)),1),f(med(v.map(d=>d.repeatExact))),f(med(v.map(d=>d.topFirstPos))),String(med(v.map(d=>d.topSections))).padStart(3),f(med(v.map(d=>d.semitone)),3),f(med(v.map(d=>d.repeatNote)),3),f(v.reduce((a,d)=>a+(d.phraseEnd||0),0)/v.length));
 }
 for(const ref of ['kr','jp','cn']){const s=SS.generate({genre:'pop',seed:7,ref});console.log(s.refName,'·',s.title,'·',s.secs.map(x=>x.label+x.n+(x.shift?'↑'+x.shift:'')).join(' '));
   console.log('   ',s.chords.slice(0,12).map(c=>SS.chordName(c.c,s.keyRef)).join(' '),' 화성 출처',JSON.stringify(s.harmSource));}

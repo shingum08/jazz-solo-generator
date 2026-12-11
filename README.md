@@ -61,6 +61,10 @@ python3 tools/analyze_pop.py --pop909 … --rwc … --rwc-meta … --rwc-chords 
 
 **라이선스:** 한국·일본 통계는 CC BY-NC 4.0 자료에서 나왔다. 상업용으로 쓸 때는 참고 자료를 ‘중국만 · 상업용’으로 둔다([DATA-SOURCES.md](DATA-SOURCES.md)).
 
+## 악보 자료·학습 계획
+
+[docs/DATA-COLLECTION.md](docs/DATA-COLLECTION.md) — 보내 주실 악보(저작권 만료 곡) 기준과 GPU 학습 분담.
+
 ## 데이터·음원 출처
 
 [DATA-SOURCES.md](DATA-SOURCES.md)

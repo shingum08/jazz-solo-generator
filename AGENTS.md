@@ -9,7 +9,7 @@
 app/template.html        UI·CSS (<script id="engine">/*__ENGINE__*/</script> 자리에 엔진이 들어간다)
 engine/songsketch.js     순수 로직: parsePrompt → generate → toMidi/toMusicXml/zip, diagnose
 engine/playback.js       Web Audio: 샘플 가상악기(+신스 대체) · 드럼 · 룩어헤드 스케줄러
-engine/pop_stats.js      생성 데이터(corpora.kr·jp·cn 통계) — tools/analyze_pop.py 산출물, 손으로 고치지 말 것
+engine/pop_stats.js      생성 데이터(corpora.kr·jp·cn·pd 통계) — tools/analyze_pop.py 산출물, 손으로 고치지 말 것
 tools/                   analyze_pop.py · build.py · test.js · test_ui.js
 index.html               빌드 결과물 — 커밋하지만 손으로 편집하지 않는다
 ```
@@ -19,13 +19,13 @@ index.html               빌드 결과물 — 커밋하지만 손으로 편집�
 2. **시드 재현** — 모든 무작위는 `mulberry32`. `Math.random()` 금지(UI의 새 시드 뽑기는 예외). 단계별 시드 `seed`(형식·조·템포) · `harmSeed`(코드) · `melSeed`(멜로디)를 유지한다.
 3. **시간 단위** — 16분음표, 마디 = 16, 4/4. 트랙 이벤트 `{t,d,p|chord,v}`, 드럼 `{t,d,n,v}`.
 4. **실측 근거** — 멜로디·코드·형식 규칙을 바꾸면 `docs/GRAMMAR.md`의 근거 수치와 `node tools/test.js`의 실측 비교를 함께 갱신한다. 규칙으로 정한 부분(편곡·장르 변형)은 "규칙"이라고 적는다.
-5. **법적 선** — 원곡 음표열·코드열을 저장소·앱에 넣지 않는다. 통계(분포)만. kr·jp 통계는 CC BY-NC 4.0 자료 출처다. 상업용 경로는 `ref: 'mit'`(중국 POP909만)로 항상 남겨 둔다.
-6. **참고 비중** — 통계는 `stats(ref)`로만 읽는다(자료별 통계를 비중대로 섞은 것). 기본은 한국 0.6 > 일본 0.3 > 중국 0.1. 어떤 통계가 없는 자료는 그 항목에서 빠지고 비중을 다시 맞춘다.
+5. **법적 선** — 원곡 음표열·코드열을 저장소·앱에 넣지 않는다. 통계(분포)만. kr·jp 통계는 CC BY-NC 4.0 자료 출처다. 상업용 경로는 `ref: 'mit'`(중국 POP909 MIT + 퍼블릭 도메인 pd)로 항상 남겨 둔다. pd에는 저작자 모두 1962년 이전 사망(한국 기준 보호기간 만료)이거나 전래곡인 곡만 넣는다.
+6. **참고 비중** — 통계는 `stats(ref)`로만 읽는다(자료별 통계를 비중대로 섞은 것). 기본은 한국 0.6 > 일본 0.3 > 중국 0.1 (+ 퍼블릭 도메인 0.1). 어떤 통계가 없는 자료는 그 항목에서 빠지고 비중을 다시 맞춘다.
 
 ## 완료 정의
 1. `node tools/test.js` → `errors 0`, 내보내기 검사 통과
 2. `python3 tools/build.py` 성공, `tools/test_ui.js` 오류 0
-3. 실측 비교가 크게 벗어나지 않았는지 확인(test.js가 참고 자료별로 실측과 생성을 나란히 찍는다): 강박 코드톤 ±5%p, 후렴−벌스 +2~+4반음, 같은 섹션 반복 마디 50~65%, 반음 진행·같은 음 반복 ±3%p, 중국 중심 4마디 뒤 리듬 반복 15~25%
+3. 실측 비교가 크게 벗어나지 않았는지 확인(test.js가 참고 자료별로 실측과 생성을 나란히 찍는다): 강박 코드톤 ±5%p, 후렴−벌스 +2~+4반음, 같은 섹션 반복 마디 50~65%, 반음 진행·같은 음 반복 ±3%p, 프레이즈 끝 으뜸·딸림 ±15%p, 중국 중심 4마디 뒤 리듬 반복 15~25%
 4. 사용자 대상 문구는 한국어, 기존 톤 유지
 
 ## 코드 관습

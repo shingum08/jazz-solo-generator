@@ -22,11 +22,16 @@
 - **라이선스**: CC BY-NC 4.0 (Hugging Face 표기)
 - **사용**: 한국 — 장르 태그가 `k-`로 시작하거나 `korean`이 들어간 2,294곡 중 1,401곡. 일본 — `j-`·japanese·anime·vocaloid 2,636곡 중 1,371곡(한국 태그가 있으면 한국). 다이어토닉 적합도 0.75 미만은 뺐다.
 
+## OpenEWLD (퍼블릭 도메인 — 멜로디·코드 리드시트)
+- **무엇**: Wikifonia 리드시트 중 퍼블릭 도메인 곡 568개(MusicXML, 멜로디·코드 기호)와 작곡가 생몰년·발표 연도 메타데이터.
+- **제공**: Federico Simonetta — https://github.com/00sapo/OpenEWLD (자유 재배포)
+- **사용 기준(한국 저작권법)**: 저작자 모두 1962년 이전 사망(구법 사후 50년이 2013.7.1 이전에 끝난 저작물) 또는 전래곡 + 4/4·2/2 → 429곡.
+
 ## 이 저장소에 담긴 것 / 담지 않은 것
-**담긴 것** (`tools/data/pop_stats.json`, `engine/pop_stats.js`, 자료별 `corpora.kr / jp / cn`): 템포·조성 분포, 섹션 역할 열(형식 템플릿), 섹션별 코드 진행·4~8코드 루프 빈도, 코드 전이 빈도, 마디 리듬 어휘(상위 120개, 섹션×템포), 음도·음정·끝음 분포, 반복·음역·정점 통계.
+**담긴 것** (`tools/data/pop_stats.json`, `engine/pop_stats.js`, 자료별 `corpora.kr / jp / cn / pd`): 템포·조성 분포, 섹션 역할 열(형식 템플릿), 섹션별 코드 진행·4~8코드 루프 빈도, 코드 전이 빈도, 마디 리듬 어휘(상위 120개, 섹션×템포), 음도·음정·끝음 분포, 반복·음역·정점 통계.
 **담지 않은 것**: 원곡 멜로디 음표열, 원곡 반주, 원곡 코드열 전체, 오디오. 분포만 쓴다.
 
-**라이선스 주의**: `kr`·`jp` 통계는 CC BY-NC 4.0 자료에서 나왔으므로 이 통계와 그것으로 만든 결과는 **비상업** 조건을 따른다고 보는 것이 안전하다. 상업 서비스에 넣을 때는 앱의 참고 자료를 **‘중국만 · 상업용’**(`ref: 'mit'`, POP909 MIT 통계만)으로 두거나, 권리자 허락·법률 검토를 받는다. (저장소 코드 라이선스와 별개다.)
+**라이선스 주의**: `kr`·`jp` 통계는 CC BY-NC 4.0 자료에서 나왔으므로 이 통계와 그것으로 만든 결과는 **비상업** 조건을 따른다고 보는 것이 안전하다. 상업 서비스에 넣을 때는 앱의 참고 자료를 **‘상업용’**(`ref: 'mit'`, POP909(MIT) + 퍼블릭 도메인 통계만)으로 두거나, 권리자 허락·법률 검토를 받는다. (저장소 코드 라이선스와 별개다.)
 
 재추출:
 ```bash
@@ -38,7 +43,8 @@ git clone https://github.com/rwc-music/rwc-annotations-archive
 pip install mido
 python3 tools/analyze_pop.py --pop909 hierarchical-structure-analysis/POP909 \
   --rwc rwc-annotations-archive --rwc-meta rwc-annotations/metadata.csv \
-  --rwc-chords rwc-annotations/01_annotations_preprocessed/chords/RWC-P --chordo chordonomicon_v2.csv
+  --rwc-chords rwc-annotations/01_annotations_preprocessed/chords/RWC-P --chordo chordonomicon_v2.csv \\
+  --openewld OpenEWLD   # git clone https://github.com/00sapo/OpenEWLD ; pip install music21
 ```
 
 ## 악기 샘플

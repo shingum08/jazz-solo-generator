@@ -19,6 +19,8 @@ setTimeout(()=>{const w=dom.window,d=w.document,$=s=>d.querySelector(s);
   for(const g of ['ballad','pop','citypop','dance','newage','ambient']){$('#oGenre').value=g;$('#makeBtn').click();
     w.eval("for(const i of ['piano','flute','pluck','keysPluck','square','saw','bell','epiano','strings','pad','sawpad','bass','drone'])Playback._synth(i,1,64);for(const n of ['kick','snare','rim','hat','ohat','clap','crash'])Playback._drum(n,1)");}
   out.titles=titles;
+  out.refs=[];for(const r of ['jp','cn','mit','kr']){$('#oRef').value=r;$('#makeBtn').click();out.refs.push($('#refHead').textContent+' | '+$('#sMeta').textContent.split(' · ').slice(-2).join(' · '))}
+  out.refOptions=[...d.querySelectorAll('#oRef option')].map(o=>o.textContent);out.diagRows=d.querySelectorAll('#diag tr').length;
   $('#playBtn').click();
   setTimeout(()=>{out.playStatus=$('#status').textContent;out.playLabel=$('#playBtn').getAttribute('aria-label');$('#playBtn').click();out.stopLabel=$('#playBtn').getAttribute('aria-label');
     out.audioCalls=calls;out.errors=errors;console.log(JSON.stringify(out,null,1));if(errors.length)process.exitCode=1;w.close()},400)},1500);

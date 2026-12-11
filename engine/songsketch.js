@@ -3,11 +3,73 @@
    ① 프롬프트 → 곡 계획(장르·조·템포·형식)   ② 섹션별 코드 진행(POP909 실측 진행·전이)
    ③ 후렴 훅부터 멜로디 작곡(실측 마디 리듬 어휘·음도·음정 분포, 4마디 대구, 같은 섹션 반복 59%)
    ④ 편곡(장르·에너지별 반주 패턴)   ⑤ 이벤트 → 재생·MIDI·MusicXML
-   통계: POP_STATS (POP909 + 구조 라벨에서 뽑은 분포만. 원곡 음표열 없음)
+   통계: POP_STATS.corpora = { kr 한국, jp 일본, cn 중국 } — 같은 스키마의 분포만(원곡 음표열 없음).
+   참고 비중(기본 한국 0.6 > 일본 0.3 > 중국 0.1)으로 섞는다. 어떤 통계가 없는 자료는 그 항목에서 빠지고
+   나머지 비중을 다시 맞춘다(한국 자료는 코드·섹션 순서뿐이라 멜로디 통계는 일본 0.75 · 중국 0.25).
    시간 단위: 16분음표(마디 = 16), 4/4. 음높이: MIDI. */
 'use strict';
 const SongSketch = (() => {
-  const S = () => (typeof POP_STATS !== 'undefined' ? POP_STATS : globalThis.POP_STATS);
+  const RAW = () => (typeof POP_STATS !== 'undefined' ? POP_STATS : globalThis.POP_STATS);
+
+  /* ── 참고 자료 비중 ── */
+  const REFS = {
+    kr: { name: '한국 중심', w: { kr: 0.6, jp: 0.3, cn: 0.1 } },
+    jp: { name: '일본 중심', w: { kr: 0.2, jp: 0.6, cn: 0.2 } },
+    cn: { name: '중국 중심', w: { kr: 0.1, jp: 0.2, cn: 0.7 } },
+    mit: { name: '중국만 · 상업용', w: { kr: 0, jp: 0, cn: 1 } }
+  };
+  /* 분포(합으로 정규화해 섞는) 항목. 나머지 수치는 가중 평균, [항목…, 빈도] 목록은 정규화 빈도를 합친다 */
+  const DIST = new Set(['phrase_bars', 'interval', 'degree_strong', 'degree_weak', 'phrase_final_degree', 'phrase_first_onset16', 'chord_dur16', 'loop_len', 'intro', 'outro', 'inst', 'verse', 'pre', 'chorus', 'post', 'bridge', 'role']);
+  const isWList = v => Array.isArray(v) && v.length > 0 && Array.isArray(v[0]) && typeof v[0][v[0].length - 1] === 'number';
+  function mix(vals, ws, key, parent) {
+    const pairs = vals.map((v, i) => [v, ws[i]]).filter(([v, w]) => v !== undefined && v !== null && w > 0);
+    if (!pairs.length) return undefined;
+    const W = pairs.reduce((a, [, w]) => a + w, 0);
+    const v0 = pairs[0][0];
+    if (typeof v0 === 'number') return pairs.reduce((a, [v, w]) => a + (typeof v === 'number' ? v : 0) * w, 0) / W;
+    if (typeof v0 === 'string') return v0;
+    if (isWList(v0)) {
+      const acc = new Map();
+      for (const [v, w] of pairs) {
+        if (!isWList(v)) continue;
+        const tot = v.reduce((a, e) => a + e[e.length - 1], 0) || 1;
+        for (const e of v) { const k = JSON.stringify(e.slice(0, -1)); const o = acc.get(k); const add = w / W * e[e.length - 1] / tot; if (o) o[1] += add; else acc.set(k, [e.slice(0, -1), add]); }
+      }
+      return [...acc.values()].sort((a, b) => b[1] - a[1]).map(([it, n]) => [...it, n]);
+    }
+    if (Array.isArray(v0)) return v0.map((_, i) => pairs.reduce((a, [v, w]) => a + (v[i] || 0) * w, 0) / W);
+    if (typeof v0 === 'object') {
+      const keys = new Set(pairs.flatMap(([v]) => Object.keys(v)));
+      const out = {};
+      if (DIST.has(key)) {   /* 역할 이름(verse 등) 키는 section_bars 아래에서만 객체다(진행·루프는 목록) */
+        const norm = pairs.map(([v, w]) => { const t = Object.values(v).reduce((a, b) => a + b, 0) || 1; return [v, w / W / t]; });
+        for (const k of keys) out[k] = norm.reduce((a, [v, f]) => a + (v[k] || 0) * f, 0);
+        return out;
+      }
+      for (const k of keys) { const m = mix(pairs.map(([v]) => v[k]), pairs.map(([, w]) => w), k, key); if (m !== undefined) out[k] = m; }
+      return out;
+    }
+    return v0;
+  }
+  const blendCache = new Map();
+  function refWeights(ref) { return typeof ref === 'object' && ref ? ref : (REFS[ref] || REFS.kr).w; }
+  function stats(ref) {
+    const w = refWeights(ref), key = JSON.stringify(w);
+    if (blendCache.has(key)) return blendCache.get(key);
+    const C = RAW().corpora, names = Object.keys(C);
+    const b = mix(names.map(n => C[n]), names.map(n => w[n] || 0), 'root', null);
+    /* 화성 출처: 박자 없는 섹션 루프(한국·일본 코드표) 대 실측 진행(일본 RWC·중국). 일본은 두 갈래를 반씩 */
+    const loopW = (w.kr || 0) + 0.5 * (w.jp || 0), progW = 0.5 * (w.jp || 0) + (w.cn || 0);
+    b.loopShare = loopW + progW > 0 ? loopW / (loopW + progW) : 0;
+    b.weights = w;
+    b.sources = names.filter(n => (w[n] || 0) > 0).map(n => ({ id: n, w: w[n], source: C[n].source, license: C[n].license }));
+    /* 반복 정도: 일본·중국 실측의 가중 평균(같은 섹션 그대로 마디, 4마디 뒤 리듬 반복) — 중국 기준값으로 생성 확률을 비례 조정 */
+    b.cnRepeat = C.cn.repeat;
+    blendCache.set(key, b);
+    return b;
+  }
+  let CUR = null;
+  const S = () => CUR || stats('kr');
 
   /* ── 난수 ── */
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -26,7 +88,9 @@ const SongSketch = (() => {
   };
   const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const NOTE_NAMES_FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-  const ROLE_LABEL = { intro: '인트로', verse: '벌스', pre: '프리코러스', chorus: '후렴', bridge: '브리지', inst: '간주', outro: '아웃트로' };
+  const ROLE_LABEL = { intro: '인트로', verse: '벌스', pre: '프리코러스', chorus: '후렴', post: '포스트코러스', bridge: '브리지', inst: '간주', outro: '아웃트로' };
+  const ROLE_R = role => role === 'chorus' || role === 'post' ? 'B' : role === 'verse' ? 'A' : 'C';   /* 리듬·밀도 통계 묶음 */
+  const MELODIC = new Set(['verse', 'pre', 'chorus', 'post', 'bridge']);
 
   /* ── 프롬프트 해석 (Suno식 자유 문장 → 스타일 태그) ── */
   function parsePrompt(text, base) {
@@ -45,6 +109,10 @@ const SongSketch = (() => {
     if (has('짧', 'short', '루프', 'loop', 'bgm', '게임', 'game', '레퍼런스')) o.length = 'short';
     if (has('풀버전', '완곡', 'full', '전체')) o.length = 'full';
     if (has('전조', 'key change', '키 체인지', '키체인지')) o.keyChange = true;
+    /* 참고 자료: 일본·중국을 말하면 그쪽 중심, 한국·케이팝이면 한국 중심(기본값) */
+    if (has('일본', '제이팝', 'j-pop', 'jpop', 'j pop', '애니', 'anime', '시부야')) o.ref = 'jp';
+    else if (has('중국', '씨팝', 'c-pop', 'cpop', '만다린', 'mandopop')) o.ref = 'cn';
+    else if (has('한국', '케이팝', 'k-pop', 'kpop', '가요')) o.ref = 'kr';
     const k = (text || '').match(/(?:키|key)\s*[:=]?\s*([A-Ga-g])([#♯b♭]?)\s*(m|minor|단조)?/);
     if (k) { const pc = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[k[1].toLowerCase()] + (/[#♯]/.test(k[2]) ? 1 : /[b♭]/.test(k[2]) ? -1 : 0); o.tonic = mod12(pc); if (k[3]) o.mode = 'minor'; }
     return o;
@@ -54,16 +122,18 @@ const SongSketch = (() => {
   const snapBars = n => n <= 2 ? 2 : n <= 5 ? 4 : n <= 12 ? 8 : 16;
   function planForm(r, opt) {
     const st = S();
-    const pool = st.form_templates.map(([s, c]) => [s, c + 1]).filter(([s]) => /A/.test(s) && /B/.test(s));
-    const tpl = pickW(r, pool);
-    let secs = [...tpl.matchAll(/([A-Za-z])(\d+)/g)].map(m => ({ L: m[1], n: snapBars(+m[2]) }));
-    secs = secs.filter(s => !(s.L === 'x' && s.n <= 2 && r() < 0.6));   /* 1~2마디 짧은 간주는 대부분 생략 */
-    /* 문자 → 역할: B=후렴(실측 58%가 B가 가장 높은 구간), A=벌스, C/X/D=브리지 계열, 소문자=간주 */
-    const firstB = secs.findIndex(s => s.L === 'B');
-    secs.forEach((s, i) => {
-      s.role = s.L === 'i' ? 'intro' : s.L === 'o' ? 'outro' : s.L === 'B' ? 'chorus' : s.L === 'A' ? 'verse'
-        : (s.L === s.L.toLowerCase() ? 'inst' : (i < firstB && s.L !== 'A' ? 'pre' : 'bridge'));
-    });
+    /* 형식 템플릿: [문자, 마디 수, 역할] 열. 역할은 분석 때 정했다(벌스 전에 후렴이 오면 프리코러스, 아니면 브리지).
+       한국 코드표는 마디 수가 없어(0) 역할별 실측 길이 분포(일본·중국)에서 뽑는다. 같은 문자의 두 번째부터는 첫 길이를 따른다 */
+    const tplEntry = pickW(r, st.form_templates.map(e => [e[0], e[1]]));
+    const lenOf = {};
+    const barsFor = (L, role, n) => {
+      if (n > 0) return snapBars(n);
+      if (lenOf[L]) return lenOf[L];
+      const d = st.section_bars[role] || st.section_bars.verse;
+      return (lenOf[L] = snapBars(+pickW(r, Object.entries(d).filter(([k]) => +k > 0))));
+    };
+    let secs = tplEntry.map(([L, n, role]) => ({ L, n: barsFor(L, role, n), role }));
+    secs = secs.filter(s => !(s.role === 'inst' && s.n <= 2 && r() < 0.6));   /* 1~2마디 짧은 간주는 대부분 생략 */
     if (secs[0].role !== 'intro') secs.unshift({ L: 'i', n: 4, role: 'intro' });
     secs.forEach(s => { if (s.role === 'intro') s.n = Math.min(s.n, 8); });
     /* 길이: short = 인트로 + 첫 후렴 묶음까지(+ 짧은 아웃트로), full = 96마디 이내 */
@@ -85,10 +155,11 @@ const SongSketch = (() => {
     while (lastG > 0 && secs[lastG - 1].role === 'chorus') lastG--;
     secs.forEach((s, i) => {
       s.b0 = b0; b0 += s.n; s.occ = occ[s.L] = (occ[s.L] || 0) + 1; s.occ--;
-      const base = { intro: 0.3, verse: 0.48, pre: 0.62, chorus: 0.85, bridge: 0.6, inst: 0.7, outro: 0.28 }[s.role];
+      const base = { intro: 0.3, verse: 0.48, pre: 0.62, chorus: 0.85, post: 0.8, bridge: 0.6, inst: 0.7, outro: 0.28 }[s.role];
       s.energy = clamp(base + (s.role === 'verse' ? 0.05 * s.occ : 0) + (s.role === 'chorus' && i >= lastG ? 0.12 : 0), 0, 1);
       s.label = ROLE_LABEL[s.role];
     });
+    const tpl = tplEntry.map(([L, n]) => L + (n || '?')).join(' ');
     return { template: tpl, secs, bars: b0 };
   }
 
@@ -103,12 +174,23 @@ const SongSketch = (() => {
   const tokStr = c => c.deg + ':' + c.q + (c.bass !== null && c.bass !== undefined ? '/' + c.bass : '');
   function chordTones(c) { return Q[c.q].map(x => mod12(c.deg + x)); }
 
-  function progPool(L, mode) {
-    const st = S(), key = st.section_progressions[L] ? L : (L === 'X' || L === 'D' ? 'C' : 'A');
-    const raw = st.section_progressions[key] || [];
+  const ROLE_FALLBACK = { verse: ['verse'], chorus: ['chorus'], pre: ['pre', 'verse'], post: ['post', 'chorus'], bridge: ['bridge', 'pre', 'verse'] };
+  function progPool(table, role, mode) {
     const ok = p => { const tk = p.split(' '); const tonicMinor = tk.includes('9:m') && (tk[0].startsWith('9:') || tk[tk.length - 1].startsWith('9:'));
       return mode === 'minor' ? tonicMinor : (!tk[0].startsWith('9:') && tk.some(x => x.startsWith('0:'))); };
-    return raw.filter(([p]) => ok(p)).map(([p, n]) => [p, n]);
+    for (const key of ROLE_FALLBACK[role] || ['verse']) {
+      const pool = ((table || {})[key] || []).filter(([p]) => ok(p)).map(([p, n]) => [p, n]);
+      if (pool.length >= 3) return pool;
+    }
+    return [];
+  }
+  /* 박자 없는 섹션 루프(코드 순서만) → 반마디 토큰: 화성 리듬(코드 하나 길이)은 실측 코드 길이 분포의 8·16칸 비율로 정한다 */
+  function loopToHalves(r, loop, nHalf) {
+    const st = S(), d = st.chord_dur16 || {};
+    const span = pickW(r, [[1, d['8'] || 1], [2, d['16'] || 1]]);
+    const out = [];
+    while (out.length < nHalf) for (const t of loop) for (let k = 0; k < span && out.length < nHalf; k++) out.push(t);
+    return out;
   }
   function markovProg(r, nHalf, mode) {
     const st = S(), next = {};
@@ -143,26 +225,30 @@ const SongSketch = (() => {
     return t;
   }
   function planHarmony(r, form, opt, G) {
-    const byL = {};
-    const need = {};
-    for (const s of form.secs) need[s.L] = Math.max(need[s.L] || 0, s.n);
-    const melodic = Object.keys(need).filter(L => L === L.toUpperCase() && L !== 'I' && L !== 'O');
+    const st = S(), byL = {}, srcL = {};
+    const need = {}, roleOf = {};
+    for (const s of form.secs) { need[s.L] = Math.max(need[s.L] || 0, s.n); if (!roleOf[s.L]) roleOf[s.L] = s.role; }
+    const melodic = Object.keys(need).filter(L => MELODIC.has(roleOf[L]));
     for (const L of melodic) {
-      const nHalf = need[L] * 2, pool = progPool(L, opt.mode);
-      let toks;
-      if (pool.length && r() < 0.85) {
-        const p1 = pickW(r, pool).split(' ');
-        toks = []; while (toks.length < nHalf) toks.push(...p1);   /* 16마디 구간은 8마디 진행 반복 */
-        toks = toks.slice(0, nHalf);
-      } else toks = markovProg(r, nHalf, opt.mode);
+      const nHalf = need[L] * 2, role = roleOf[L];
+      const loops = progPool(st.section_loops, role, opt.mode), progs = progPool(st.section_progressions, role, opt.mode);
+      let toks = null;
+      if (r() < 0.9) {
+        /* 출처 고르기: 참고 비중에 따라 코드표 루프(한국·일본) 또는 실측 진행(일본·중국) */
+        const useLoop = loops.length && (!progs.length || r() < st.loopShare);
+        if (useLoop) { toks = loopToHalves(r, pickW(r, loops).split(' '), nHalf); srcL[L] = 'loop'; }
+        else if (progs.length) { const p1 = pickW(r, progs).split(' '); toks = []; while (toks.length < nHalf) toks.push(...p1); toks = toks.slice(0, nHalf); srcL[L] = 'prog'; }
+      }
+      if (!toks) { toks = markovProg(r, nHalf, opt.mode); srcL[L] = 'markov'; }
       byL[L] = transformProg(r, toks, G.harm);
     }
     const tonicTok = opt.mode === 'minor' ? { deg: 9, q: G.harm === 'airy' || G.harm === 'drone' ? 'm7' : 'm', bass: null } : { deg: 0, q: G.harm === 'jazzy' ? 'M7' : (G.harm === 'airy' || G.harm === 'drone' ? 'add9' : 'M'), bass: null };
-    const chorusL = byL.B ? 'B' : melodic[0];
+    const chorusL = melodic.find(L => roleOf[L] === 'chorus') || melodic[0];
+    const verseL = melodic.find(L => roleOf[L] === 'verse') || melodic[0];
     for (const s of form.secs) {
       let t;
       if (byL[s.L]) t = byL[s.L].slice(0, s.n * 2);
-      else if (s.role === 'intro' || s.role === 'inst') { const src = byL[s.L === 'x' ? 'A' : chorusL] || byL[chorusL]; t = []; while (t.length < s.n * 2) t.push(...src); t = t.slice(src.length >= s.n * 2 && s.role === 'intro' ? src.length - s.n * 2 : 0).slice(0, s.n * 2); }
+      else if (s.role === 'intro' || s.role === 'inst') { const src = byL[s.L === 'x' ? verseL : chorusL] || byL[chorusL]; t = []; while (t.length < s.n * 2) t.push(...src); t = t.slice(src.length >= s.n * 2 && s.role === 'intro' ? src.length - s.n * 2 : 0).slice(0, s.n * 2); }
       else { const src = byL[chorusL]; t = []; while (t.length < s.n * 2) t.push(...src); t = t.slice(0, s.n * 2); t[t.length - 1] = t[t.length - 2] = tonicTok; }
       s.half = t;
     }
@@ -172,14 +258,29 @@ const SongSketch = (() => {
       const t = (s.b0 * 2 + i) * 8, L = chords[chords.length - 1];
       if (L && tokStr(L.c) === tokStr(c) && L.sec === s) L.d += 8; else chords.push({ t, d: 8, c, sec: s });
     });
-    return { byL, chords };
+    return { byL, chords, srcL, chorusL };
   }
 
   /* ── 멜로디 ── */
+  /* 멜로디 보정 계수: 자료별로 생성 결과가 실측 비율(반음 진행·같은 음 반복·강박 코드톤)에 맞도록 찾은 값(tools/test.js로 측정)을
+     멜로디 통계 비중(일본·중국)으로 섞는다. 한국 자료에는 멜로디가 없다 */
+  const MEL_CAL = { cn: { semi: 4.0, rep: 0.5, ctOn: 2.0, ctOff: 0.6 }, jp: { semi: 2.0, rep: 0.6, ctOn: 1.4, ctOff: 0.8 } };
+  function melCal(st, k) {
+    const w = st.weights, a = w.jp || 0, b = w.cn || 0;
+    return a + b > 0 ? (MEL_CAL.jp[k] * a + MEL_CAL.cn[k] * b) / (a + b) : MEL_CAL.cn[k];
+  }
   function statW(obj) { const o = {}; let s = 0; for (const k in obj) s += obj[k]; for (const k in obj) o[k] = obj[k] / s; return o; }
   function makeMelodyModel(G) {
-    const st = S();
+    const st = S(), cnR = st.cnRepeat, R = st.repeat;
+    /* 반복 확률은 중국(POP909)에 맞춰 보정한 값을 섞인 실측의 비율만큼 조정한다 */
+    const ratio = (a, b) => (a && b ? a / b : 1);
     return {
+      p4: clamp(0.30 * ratio(R.lag4_rhythm, cnR.lag4_rhythm), 0.15, 0.55),
+      p2: clamp(0.15 * ratio(R.lag2_rhythm, cnR.lag2_rhythm), 0.08, 0.3),
+      varyBar: clamp(0.32 * ratio(1 - R.same_letter_bar_exact, 1 - cnR.same_letter_bar_exact), 0.15, 0.5),
+      varyLast: clamp(R.same_letter_last_bar_changed || 0.59, 0.3, 0.8),
+      /* 반음 진행·같은 음 반복: 실측 비율에 맞추는 보정 계수(중국 기준 보정값 × 섞인 실측/중국 실측) */
+      semiBoost: melCal(st, 'semi'), repW: melCal(st, 'rep'), ctOn: melCal(st, 'ctOn'), ctOff: melCal(st, 'ctOff'),
       ivW: statW(st.interval), degS: statW(st.degree_strong), degW: statW(st.degree_weak), fin: statW(st.phrase_final_degree),
       first: Object.entries(st.phrase_first_onset16).map(([k, v]) => [+k, v]),
       /* 마디 리듬 어휘: 상위 패턴만 담았으므로(꼬리의 촘촘한 패턴 누락) 가중치를 기울여 평균 음 수를 실측 마디당 음 수에 맞춘다.
@@ -195,7 +296,7 @@ const SongSketch = (() => {
   }
   /* 한 문자(섹션 유형)의 멜로디를 작곡: 리듬 → 대구 반복 계획 → 음높이 */
   function composeSection(r, sec, chordsAt, M, G, regs, prevPitch, keyRef) {
-    const n = sec.n, R = sec.L === 'B' ? 'B' : (sec.L === 'A' ? 'A' : 'C'), pool = M.rhy(R);
+    const n = sec.n, R = ROLE_R(sec.role), pool = M.rhy(R);
     const cadPool = pool.filter(([p]) => { const l = p[p.length - 1]; return p.length <= 5 && l[1] >= 6 && p[0][0] <= 4; });
     const hookPool = pool.filter(([p]) => p.length >= 3 && new Set(p.map(x => x[1])).size >= 2);
     const bars = [], copy = [];
@@ -203,8 +304,8 @@ const SongSketch = (() => {
       let pat = null, from = -1;
       const inPh = k % 8;
       if (k === n - 1) pat = pickW(r, cadPool.length ? cadPool : pool);
-      else if (inPh >= 4 && r() < 0.30) { from = k - 4; pat = bars[from]; }          /* 실측: 4마디 뒤 리듬 반복 21% (마지막 마디 제외 보정) */
-      else if (inPh % 4 >= 2 && r() < 0.15) { from = k - 2; pat = bars[from]; }      /* 실측: 2마디 뒤 13.5% */
+      else if (inPh >= 4 && r() < M.p4) { from = k - 4; pat = bars[from]; }          /* 실측: 4마디 뒤 리듬 반복 (중국 21% 기준 0.30, 섞인 실측 비율로 조정) */
+      else if (inPh % 4 >= 2 && r() < M.p2) { from = k - 2; pat = bars[from]; }      /* 실측: 2마디 뒤 (중국 13.5% 기준 0.15) */
       else if (R === 'B' && k < 2 && hookPool.length) pat = pickW(r, hookPool);       /* 후렴 첫 2마디 = 훅: 리듬이 특징적인 마디 */
       else pat = pickW(r, pool);
       bars.push(pat); copy.push(from);
@@ -244,11 +345,11 @@ const SongSketch = (() => {
       for (let m = lo; m <= Math.min(hi, cap); m++) {
         const rel = mod12(m - keyRef), isCT = ct.includes(rel);
         let w = (strong ? M.degS : M.degW)[rel] || 0.0005;
-        if (strong) w *= isCT ? 2.0 : 0.6;   /* 실측 강박 코드톤 77% */
+        if (strong) w *= isCT ? M.ctOn : M.ctOff;   /* 실측 강박 코드톤: 중국 77% · 일본 64% */
         if (prev !== null) {
           const d = clamp(m - prev, -12, 12);
           if (Math.abs(m - prev) > 12) continue;
-          w *= Math.pow((M.ivW[d] || 0.0003), 0.85) * (d === 0 ? 0.7 : 1);
+          w *= Math.pow((M.ivW[d] || 0.0003), 0.85) * (d === 0 ? M.repW : 1) * (d === 1 || d === -1 ? M.semiBoost : 1);
           if (ref) { const want = ref.d; if (ref.mode === 'iv') w *= (d === want ? 40 : 0.25); else w *= (Math.sign(d) === Math.sign(want) ? 4 : 0.4); }
         }
         const g = goal(Math.max(0, nt.t)); w *= Math.exp(-((m - g) * (m - g)) / (2 * 4.2 * 4.2));
@@ -260,12 +361,12 @@ const SongSketch = (() => {
     });
     return notes;
   }
-  /* 같은 문자의 다음 등장: 실측 59% 마디가 그대로, 마지막 마디는 59% 바뀜 */
+  /* 같은 문자의 다음 등장: 실측(중국 59% · 일본 50%)만큼 마디가 그대로, 마지막 마디는 50~59% 바뀜 */
   function varyRepeat(r, base, sec, chordsAt, M, G, regs, keyRef) {
     const n = sec.n, out = [];
     const vary = new Set();
-    if (r() < 0.6) vary.add(n - 1);
-    for (let k = 0; k < n - 1; k++) if (r() < 0.32) vary.add(k);
+    if (r() < M.varyLast) vary.add(n - 1);
+    for (let k = 0; k < n - 1; k++) if (r() < M.varyBar) vary.add(k);
     for (const nt of base) if (!vary.has(nt.bar)) out.push(Object.assign({}, nt));
     if (vary.size) {
       const fresh = composeSection(r, sec, chordsAt, M, G, regs, null, keyRef);
@@ -355,7 +456,9 @@ const SongSketch = (() => {
 
   /* ── 곡 생성 ── */
   function generate(opts) {
-    const st = S(); if (!st) throw new Error('POP_STATS가 없습니다');
+    if (!RAW()) throw new Error('POP_STATS가 없습니다');
+    const refKey = typeof opts.ref === 'object' && opts.ref ? 'custom' : (REFS[opts.ref] ? opts.ref : 'kr');
+    CUR = stats(refKey === 'custom' ? opts.ref : refKey);
     const seed = (opts.seed === undefined ? (Date.now() & 0xffffff) : opts.seed) >>> 0;
     /* 단계별 시드: 같은 곡에서 코드만·멜로디만 다시 만들 수 있게 (harmSeed·melSeed를 주면 그 단계만 바뀐다) */
     const hs = (opts.harmSeed === undefined ? seed : opts.harmSeed) >>> 0, ms = (opts.melSeed === undefined ? seed : opts.melSeed) >>> 0;
@@ -379,23 +482,23 @@ const SongSketch = (() => {
     const C0 = G.center + mod12(keyRef - G.center + 12) - (mod12(keyRef - G.center + 12) > 6 ? 12 : 0);
     const regs = { lo: C0 - 7, hi: C0 + 11, center: C0, top: C0 + 10 };
     const M = makeMelodyModel(G);
-    const song = { seed, harmSeed: hs, melSeed: ms, genre, genreName: G.name, mode, tonic, keyRef, tempo, bars: form.bars, secs: form.secs, chords: H.chords, template: form.template, keyChange: shiftUp };
+    const song = { seed, harmSeed: hs, melSeed: ms, genre, genreName: G.name, mode, tonic, keyRef, tempo, bars: form.bars, secs: form.secs, chords: H.chords, template: form.template, keyChange: shiftUp, ref: refKey, refName: refKey === 'custom' ? '사용자 비중' : REFS[refKey].name, refWeights: CUR.weights, harmSource: H.srcL };
     const chordsAt = (sec) => (tl) => { const t = sec.b0 * 16 + tl; for (let i = H.chords.length - 1; i >= 0; i--) if (H.chords[i].t <= t) return H.chords[i].c; return H.chords[0].c; };
     /* 후렴(B)부터 작곡 → 훅을 먼저 정한다 */
-    const order = [...new Set(form.secs.filter(s => s.role !== 'intro' && s.role !== 'outro' && s.role !== 'inst').map(s => s.L))].sort((a, b) => (a === 'B' ? -1 : b === 'B' ? 1 : 0));
+    const order = [...new Set(form.secs.filter(s => s.role !== 'intro' && s.role !== 'outro' && s.role !== 'inst').map(s => s.L))].sort((a, b) => (a === H.chorusL ? -1 : b === H.chorusL ? 1 : 0));
     const firstOf = {}, composed = {};
     for (const L of order) firstOf[L] = form.secs.find(s => s.L === L);
     for (const L of order) {
-      const s = firstOf[L], rg = Object.assign({}, regs, { center: regs.center + (s.role === 'chorus' ? 3 : s.role === 'pre' ? 1.5 : 0) });
+      const s = firstOf[L], rg = Object.assign({}, regs, { center: regs.center + (s.role === 'chorus' ? 3 : s.role === 'post' ? 2 : s.role === 'pre' ? 1.5 : 0) });
       composed[L] = { notes: composeSection(rm, s, chordsAt(s), M, G, rg, null, keyRef), rg };
     }
     const melody = [];
     for (const s of form.secs) {
       let notes = null;
       if (composed[s.L]) notes = s === firstOf[s.L] ? composed[s.L].notes : varyRepeat(rm, composed[s.L].notes, s, chordsAt(s), M, G, composed[s.L].rg, keyRef);
-      else if ((s.role === 'inst' || (s.role === 'intro' && s.n >= 4)) && composed.B && rm() < 0.5) {
+      else if ((s.role === 'inst' || (s.role === 'intro' && s.n >= 4)) && composed[H.chorusL] && rm() < 0.5) {
         /* 간주·인트로에서 훅을 악기로 미리 들려준다 */
-        notes = composed.B.notes.filter(x => x.t >= 0 && x.t < s.n * 16).map(x => Object.assign({}, x, { v: 0.55 }));
+        notes = composed[H.chorusL].notes.filter(x => x.t >= 0 && x.t < s.n * 16).map(x => Object.assign({}, x, { v: 0.55 }));
       }
       if (!notes) continue;
       for (const nt of notes) {
@@ -421,7 +524,7 @@ const SongSketch = (() => {
     return N[root] + QSYM[c.q] + (c.bass !== null && c.bass !== undefined ? '/' + N[mod12(root + c.bass)] : '');
   }
 
-  /* ── 자가 진단: POP909 실측과 같은 정의 ── */
+  /* ── 자가 진단: 참고 실측(섞인 통계)과 같은 정의 ── */
   function diagnose(song) {
     const st = S(), mel = song.tracks.melody, out = {};
     const inSec = s => mel.filter(m => m.t >= s.b0 * 16 && m.t < (s.b0 + s.n) * 16);
@@ -440,7 +543,10 @@ const SongSketch = (() => {
     const top = Math.max(...mel.map(m => m.p)); const fTop = mel.find(m => m.p === top);
     out.topFirstPos = fTop ? fTop.t / (song.bars * 16) : null;
     out.topSections = song.secs.filter(s => inSec(s).some(m => m.p >= top - 1)).length;
-    out.ref = { notesPerBar: st.notes_per_bar, chordtoneStrong: st.chordtone_strong, chorusMinusVerse: st.register_B_minus_A.median, repeatExact: st.repeat.same_letter_bar_exact, topFirstPos: st.peak.first_pos_q[1], topSections: st.peak.sections_touching_top_median };
+    let ivN = 0, ivSemi = 0, ivRep = 0;
+    for (let i = 1; i < mel.length; i++) if (mel[i].t - (mel[i - 1].t + mel[i - 1].d) < 4) { const d = Math.abs(mel[i].p - mel[i - 1].p); ivN++; if (d === 1) ivSemi++; if (d === 0) ivRep++; }
+    out.semitone = ivN ? ivSemi / ivN : null; out.repeatNote = ivN ? ivRep / ivN : null;
+    out.ref = { notesPerBar: st.notes_per_bar, chordtoneStrong: st.chordtone_strong, chorusMinusVerse: st.register_chorus_minus_verse.median, repeatExact: st.repeat.same_letter_bar_exact, topFirstPos: st.peak.first_pos_q[1], topSections: Math.round(st.peak.sections_touching_top_median), semitone: st.interval_shares.semitone, repeatNote: st.interval_shares.repeat };
     return out;
   }
 
@@ -532,6 +638,6 @@ const SongSketch = (() => {
     const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
   }
 
-  return { GENRES, ROLE_LABEL, parsePrompt, generate, chordName, keyName, toMidi, toMusicXml, zip, mulberry32, chordTones, Q };
+  return { GENRES, ROLE_LABEL, REFS, stats, parsePrompt, generate, chordName, keyName, toMidi, toMusicXml, zip, mulberry32, chordTones, Q };
 })();
 if (typeof module !== 'undefined') module.exports = SongSketch;

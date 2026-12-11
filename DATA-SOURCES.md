@@ -1,6 +1,6 @@
 # 데이터·음원 출처와 라이선스
 
-## POP909 (멜로디·코드·박자)
+## POP909 (중국 — 멜로디·코드·박자)
 - **무엇**: 중국 대중가요 909곡의 멜로디·보조 멜로디·피아노 반주 MIDI와 박자·코드·조성 주석.
 - **제공**: Music X Lab, NYU Shanghai — https://github.com/music-x-lab/POP909-Dataset
 - **라이선스**: MIT (저장소)
@@ -10,14 +10,35 @@
 - **제공**: Shuqi Dai 외, "Automatic Analysis and Influence of Hierarchical Structure on Melody, Rhythm and Harmony in Popular Music" — https://github.com/Dsqvival/hierarchical-structure-analysis
 - **라이선스**: MIT
 
+## RWC 팝 DB + AIST 주석 (일본 — 멜로디·코드·구조)
+- **무엇**: 연구용으로 새로 작곡·녹음한 대중가요 100곡(일본어 80 · 영어 20)의 SMF, 오디오 동기 템포 지도(SMF_SYNC), 구조 라벨(intro·verse A/B/C·pre-chorus·chorus A/B·post-chorus·bridge(=간주)·ending), 코드 주석.
+- **제공**: AIST(산업기술종합연구소) 고토 마사타카 외 — https://github.com/rwc-music/rwc-annotations , https://github.com/rwc-music/rwc-annotations-archive (2026년 공개판)
+- **라이선스**: CC BY-NC 4.0 (저장소 LICENSE). 옛 AIST 주석 README에는 "연구 목적 외 사용 금지·무단 배포 금지" 문구가 남아 있다. 이 저장소에는 그 파일을 넣지 않고 통계만 넣는다.
+- **사용**: 일본어 곡 중 16분 격자에 맞는 68곡.
+
+## Chordonomicon (한국·일본 — 코드 순서·섹션 순서)
+- **무엇**: 사용자 코드표 666,000곡의 코드 열과 섹션 라벨(intro·verse·chorus·bridge·interlude·instrumental·solo·outro), Spotify 장르. 박자·멜로디는 없다.
+- **제공**: Kantarelis 외, "CHORDONOMICON: A Dataset of 666,000 Songs and their Chord Progressions" — https://huggingface.co/datasets/ailsntua/Chordonomicon
+- **라이선스**: CC BY-NC 4.0 (Hugging Face 표기)
+- **사용**: 한국 — 장르 태그가 `k-`로 시작하거나 `korean`이 들어간 2,294곡 중 1,401곡. 일본 — `j-`·japanese·anime·vocaloid 2,636곡 중 1,371곡(한국 태그가 있으면 한국). 다이어토닉 적합도 0.75 미만은 뺐다.
+
 ## 이 저장소에 담긴 것 / 담지 않은 것
-**담긴 것** (`tools/data/pop_stats.json`, `engine/pop_stats.js`): 템포·조성 분포, 구조 라벨 열(형식 템플릿), 섹션별 코드 진행·코드 전이 빈도, 마디 리듬 어휘(상위 120개, 섹션×템포), 음도·음정·끝음 분포, 반복·음역·정점 통계.
-**담지 않은 것**: 원곡 멜로디 음표열, 원곡 반주, 오디오. 데이터셋의 곡들은 저작권이 있는 대중가요이므로 분포만 쓴다. 상업적으로 쓰기 전에는 법률 검토를 권장한다.
+**담긴 것** (`tools/data/pop_stats.json`, `engine/pop_stats.js`, 자료별 `corpora.kr / jp / cn`): 템포·조성 분포, 섹션 역할 열(형식 템플릿), 섹션별 코드 진행·4~8코드 루프 빈도, 코드 전이 빈도, 마디 리듬 어휘(상위 120개, 섹션×템포), 음도·음정·끝음 분포, 반복·음역·정점 통계.
+**담지 않은 것**: 원곡 멜로디 음표열, 원곡 반주, 원곡 코드열 전체, 오디오. 분포만 쓴다.
+
+**라이선스 주의**: `kr`·`jp` 통계는 CC BY-NC 4.0 자료에서 나왔으므로 이 통계와 그것으로 만든 결과는 **비상업** 조건을 따른다고 보는 것이 안전하다. 상업 서비스에 넣을 때는 앱의 참고 자료를 **‘중국만 · 상업용’**(`ref: 'mit'`, POP909 MIT 통계만)으로 두거나, 권리자 허락·법률 검토를 받는다. (저장소 코드 라이선스와 별개다.)
 
 재추출:
 ```bash
 git clone https://github.com/Dsqvival/hierarchical-structure-analysis
-python3 tools/analyze_pop.py hierarchical-structure-analysis/POP909
+git clone https://github.com/rwc-music/rwc-annotations
+git clone https://github.com/rwc-music/rwc-annotations-archive
+# Chordonomicon: huggingface.co/datasets/ailsntua/Chordonomicon 의 chordonomicon_v2.csv
+#   (한국·일본 장르 행만 남겨도 된다: genres 열에 k-·korean·j-·japanese·anime·vocaloid)
+pip install mido
+python3 tools/analyze_pop.py --pop909 hierarchical-structure-analysis/POP909 \
+  --rwc rwc-annotations-archive --rwc-meta rwc-annotations/metadata.csv \
+  --rwc-chords rwc-annotations/01_annotations_preprocessed/chords/RWC-P --chordo chordonomicon_v2.csv
 ```
 
 ## 악기 샘플
